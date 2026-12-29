@@ -13,6 +13,9 @@
   const levelOverlay = document.getElementById("levelOverlay");
   const howToOverlay = document.getElementById("howToOverlay");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
+  const pauseOverlay = document.getElementById("pauseOverlay");
+  const resumeBtn = document.getElementById("resumeBtn");
+  const pauseMenuBtn = document.getElementById("pauseMenuBtn");
   const startBtn = document.getElementById("startBtn");
   const levelSelectBtn = document.getElementById("levelSelectBtn");
   const howToPlayBtn = document.getElementById("howToPlayBtn");
@@ -122,7 +125,19 @@
     startOverlay.classList.add("hidden");
     levelOverlay.classList.add("hidden");
     howToOverlay.classList.add("hidden");
+    pauseOverlay.classList.add("hidden");
     gameOverOverlay.classList.add("hidden");
+  }
+
+  function togglePause() {
+    if (state === "playing") {
+      state = "paused";
+      pauseOverlay.classList.remove("hidden");
+    } else if (state === "paused") {
+      state = "playing";
+      pauseOverlay.classList.add("hidden");
+      lastTime = performance.now();
+    }
   }
 
   function showMainMenu() {
@@ -900,10 +915,20 @@
     const k = e.key.toLowerCase();
     if (k === "a" || e.key === "ArrowLeft") keys.left = true;
     if (k === "d" || e.key === "ArrowRight") keys.right = true;
-    if (k === "w" || e.key === "ArrowUp" || e.key === "Enter") fireTongue();
     if (e.key === " ") {
       e.preventDefault();
+      fireTongue();
+    }
+    if (k === "c") {
       setColor(colorIndex + 1);
+    }
+    if (k === "r") {
+      if (state === "playing" || state === "paused" || state === "gameover") {
+        startGame();
+      }
+    }
+    if (k === "p") {
+      togglePause();
     }
     if (["1", "2", "3", "4", "5"].includes(e.key)) {
       setColor(Number(e.key) - 1);
@@ -943,6 +968,8 @@
   howToBackBtn.addEventListener("click", showMainMenu);
   gameOverMenuBtn.addEventListener("click", showMainMenu);
   hudMenuBtn.addEventListener("click", showMainMenu);
+  resumeBtn.addEventListener("click", togglePause);
+  pauseMenuBtn.addEventListener("click", showMainMenu);
   levelPlayBtn.addEventListener("click", startGame);
   levelCards.forEach((card) => {
     card.addEventListener("click", () => {
