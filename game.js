@@ -7,6 +7,7 @@
   const comboEl = document.getElementById("comboEl");
   const timeEl = document.getElementById("timeEl");
   const levelEl = document.getElementById("levelEl");
+  const colorNameEl = document.getElementById("colorNameEl");
   const finalScoreEl = document.getElementById("finalScoreEl");
   const summaryText = document.getElementById("summaryText");
   const startOverlay = document.getElementById("startOverlay");
@@ -58,6 +59,7 @@
     { name: "Green", hex: "#2ecc71", glow: "rgba(46, 204, 113, 0.45)" },
     { name: "Yellow", hex: "#f1c40f", glow: "rgba(241, 196, 15, 0.45)" },
     { name: "Purple", hex: "#9b59b6", glow: "rgba(155, 89, 182, 0.45)" },
+    { name: "Cyan", hex: "#00d2d3", glow: "rgba(0, 210, 211, 0.45)" },
   ];
 
   const CHARGE_TYPES = ["+", "−"];
@@ -119,6 +121,10 @@
     swatches.forEach((btn, i) => {
       btn.classList.toggle("active", i === colorIndex);
     });
+    if (colorNameEl) {
+      colorNameEl.textContent = PALETTE[colorIndex].name;
+      colorNameEl.style.color = PALETTE[colorIndex].hex;
+    }
   }
 
   function hideAllOverlays() {
@@ -930,7 +936,7 @@
     if (k === "p") {
       togglePause();
     }
-    if (["1", "2", "3", "4", "5"].includes(e.key)) {
+    if (["1", "2", "3", "4", "5", "6"].includes(e.key)) {
       setColor(Number(e.key) - 1);
     }
   });
