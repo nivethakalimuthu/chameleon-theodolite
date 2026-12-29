@@ -624,21 +624,59 @@
     ctx.restore();
   }
 
-  function drawSightline() {
+  function drawSightline(now = performance.now()) {
+    const startX = PIVOT.x + Math.cos(aimAngle) * 34;
+    const startY = PIVOT.y + Math.sin(aimAngle) * 34;
+    const dirX = Math.cos(aimAngle);
+    const dirY = Math.sin(aimAngle);
+    const endX = PIVOT.x + dirX * MAX_TONGUE_LEN;
+    const endY = PIVOT.y + dirY * MAX_TONGUE_LEN;
+    const c = PALETTE[colorIndex];
+    const pulse = 0.8 + 0.2 * Math.sin(now * 0.008);
+
     ctx.save();
-    ctx.setLineDash([7, 7]);
-    ctx.strokeStyle = PALETTE[colorIndex].glow;
-    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+
+    // Outer glowing laser aura
+    ctx.shadowColor = c.hex;
+    ctx.shadowBlur = 18 * pulse;
+    ctx.strokeStyle = c.glow;
+    ctx.lineWidth = 7 * pulse;
     ctx.beginPath();
-    ctx.moveTo(PIVOT.x, PIVOT.y);
-    ctx.lineTo(
-      PIVOT.x + Math.cos(aimAngle) * MAX_TONGUE_LEN,
-      PIVOT.y + Math.sin(aimAngle) * MAX_TONGUE_LEN
-    );
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(endX, endY);
+    ctx.stroke();
+
+    // Inner bright laser core
+    ctx.shadowBlur = 8;
+    ctx.strokeStyle = c.hex;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(endX, endY);
+    ctx.stroke();
+
+    // White-hot center filament
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+    ctx.lineWidth = 1.1;
+    ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(endX, endY);
     ctx.stroke();
     ctx.setLineDash([]);
 
+    // Glowing muzzle emitter
+    ctx.fillStyle = "#fff";
+    ctx.shadowColor = c.hex;
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(startX, startY, 5 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
     // Protractor arc around pivot
+    ctx.shadowBlur = 0;
     ctx.strokeStyle = "rgba(224, 189, 101, 0.55)";
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -788,9 +826,9 @@
     ctx.restore();
   }
 
-  function render() {
-    drawBackground();
-    drawSightline();
+  function render(now) {
+    drawBackground(now);
+    drawSightline(now);
     drawTargets();
     drawTongue();
     drawTheodoliteAndChameleon();
@@ -801,7 +839,7 @@
     const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
     lastTime = now;
     update(dt);
-    render();
+    render(now);
     requestAnimationFrame(loop);
   }
 
