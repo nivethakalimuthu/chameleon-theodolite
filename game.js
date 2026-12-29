@@ -40,7 +40,7 @@
 
   const LEVELS = [
     { label: "Easy", name: "Easy — Canopy Dawn", time: 90, minSpeed: 38, speedRange: 30, maxTargets: 3, initialNodes: 3, spawnMin: 1.4, spawnRange: 0.8, lockHint: "", unlimitedAttempts: true },
-    { label: "Medium", name: "Medium — Emerald Mist", time: 55, minSpeed: 90, speedRange: 95, maxTargets: 7, initialNodes: 4, spawnMin: 0.8, spawnRange: 0.7, lockHint: "Complete Easy", unlimitedAttempts: false },
+    { label: "Medium", name: "Medium — Emerald Mist", time: 55, minSpeed: 78, speedRange: 68, maxTargets: 6, initialNodes: 4, spawnMin: 0.9, spawnRange: 0.7, lockHint: "Complete Easy", unlimitedAttempts: false },
     { label: "Hard", name: "Hard — Sunlit Ruins", time: 50, minSpeed: 125, speedRange: 115, maxTargets: 9, initialNodes: 4, spawnMin: 0.6, spawnRange: 0.5, lockHint: "Complete Medium", unlimitedAttempts: false },
   ];
 
@@ -209,6 +209,7 @@
     ];
     if (selectedLevel >= 1) {
       obstacles.push({ type: "rock", x: 690, y: 175, w: 58, h: 36 });
+      obstacles.push({ type: "platform", x: 105, y: 185, w: 110, h: 18 });
     }
     if (selectedLevel >= 2) {
       obstacles.push({ type: "chain", x: 290, y: 55, w: 22, h: 110 });
@@ -276,7 +277,12 @@
     const y = 95 + Math.random() * 260;
     const angle = Math.random() * Math.PI * 2;
     const isEasy = selectedLevel === 0;
-    const speed = isEasy ? 10 + Math.random() * 10 : 22 + selectedLevel * 10 + Math.random() * 20;
+    const isMedium = selectedLevel === 1;
+    const speed = isEasy
+      ? 10 + Math.random() * 10
+      : isMedium
+      ? 18 + Math.random() * 14
+      : 34 + Math.random() * 24;
     predatorEyes.push({
       x,
       y,
@@ -284,8 +290,8 @@
       vy: Math.sin(angle) * speed,
       radius: r,
       minRadius: 16,
-      maxRadius: isEasy ? 26 : 34 + selectedLevel * 4,
-      growRate: isEasy ? 1.2 : 3.2 + selectedLevel * 1.1,
+      maxRadius: isEasy ? 26 : isMedium ? 32 : 40,
+      growRate: isEasy ? 1.2 : isMedium ? 2.2 : 4.2,
       blinkPhase: Math.random() * Math.PI * 2,
     });
   }
