@@ -3,6 +3,7 @@
   const ctx = canvas.getContext("2d");
 
   const scoreEl = document.getElementById("scoreEl");
+  const hitsEl = document.getElementById("hitsEl");
   const angleEl = document.getElementById("angleEl");
   const comboEl = document.getElementById("comboEl");
   const timeEl = document.getElementById("timeEl");
@@ -183,6 +184,7 @@
 
   function updateHUD() {
     scoreEl.textContent = score;
+    if (hitsEl) hitsEl.textContent = hits;
     comboEl.textContent = `x${combo}`;
     timeEl.textContent = Math.max(0, Math.ceil(timeLeft));
     levelEl.textContent = LEVELS[selectedLevel].label;
