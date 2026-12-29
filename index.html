@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chameleon Theodolite</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud">
+      <div class="hud-group">
+        <div class="hud-label">Score</div>
+        <div class="hud-value" id="scoreEl">0</div>
+      </div>
+      <div class="hud-group">
+        <div class="hud-label">Azimuth</div>
+        <div class="hud-value" id="angleEl">90°</div>
+      </div>
+      <div class="hud-group">
+        <div class="hud-label">Combo</div>
+        <div class="hud-value" id="comboEl">x1</div>
+      </div>
+      <div class="hud-group">
+        <div class="hud-label">Time</div>
+        <div class="hud-value" id="timeEl">60</div>
+      </div>
+      <div class="hud-group">
+        <div class="hud-label">Color</div>
+        <div class="color-swatches" id="swatchBar">
+          <button class="swatch active" data-color="0" title="Green (1)" style="--c: #2ecc71"></button>
+          <button class="swatch" data-color="1" title="Red (2)" style="--c: #e74c3c"></button>
+          <button class="swatch" data-color="2" title="Gold (3)" style="--c: #f1c40f"></button>
+          <button class="swatch" data-color="3" title="Blue (4)" style="--c: #3498db"></button>
+        </div>
+      </div>
+    </header>
+
+    <main class="canvas-wrap">
+      <canvas id="gameCanvas" width="900" height="560"></canvas>
+
+      <div class="overlay" id="startOverlay">
+        <div class="overlay-card">
+          <h1>CHAMELEON THEODOLITE</h1>
+          <p class="subtitle">Aim the brass scope, match your chameleon's color, and survey the bugs.</p>
+          <ul class="controls-list">
+            <li><strong>Mouse / A &amp; D</strong> — Aim theodolite</li>
+            <li><strong>Click / W / Enter</strong> — Launch tongue</li>
+            <li><strong>1–4 / Space / Right-Click</strong> — Change color</li>
+          </ul>
+          <button id="startBtn" class="btn">Start Survey</button>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="gameOverOverlay">
+        <div class="overlay-card">
+          <h1>SURVEY COMPLETE</h1>
+          <p class="final-score">Final Score: <span id="finalScoreEl">0</span></p>
+          <p class="subtitle" id="summaryText">Great triangulation!</p>
+          <button id="restartBtn" class="btn">Survey Again</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
