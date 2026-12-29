@@ -6,19 +6,36 @@
   const angleEl = document.getElementById("angleEl");
   const comboEl = document.getElementById("comboEl");
   const timeEl = document.getElementById("timeEl");
+  const levelEl = document.getElementById("levelEl");
   const finalScoreEl = document.getElementById("finalScoreEl");
   const summaryText = document.getElementById("summaryText");
   const startOverlay = document.getElementById("startOverlay");
+  const levelOverlay = document.getElementById("levelOverlay");
+  const howToOverlay = document.getElementById("howToOverlay");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const startBtn = document.getElementById("startBtn");
+  const levelSelectBtn = document.getElementById("levelSelectBtn");
+  const howToPlayBtn = document.getElementById("howToPlayBtn");
+  const levelBackBtn = document.getElementById("levelBackBtn");
+  const levelPlayBtn = document.getElementById("levelPlayBtn");
+  const howToBackBtn = document.getElementById("howToBackBtn");
+  const gameOverMenuBtn = document.getElementById("gameOverMenuBtn");
+  const hudMenuBtn = document.getElementById("hudMenuBtn");
   const restartBtn = document.getElementById("restartBtn");
+  const selectedLevelLabel = document.getElementById("selectedLevelLabel");
+  const levelCards = Array.from(document.querySelectorAll(".level-card"));
   const swatches = Array.from(document.querySelectorAll(".swatch"));
 
   const W = canvas.width;
   const H = canvas.height;
   const PIVOT = { x: W / 2, y: H - 64 };
   const MAX_TONGUE_LEN = 640;
-  const ROUND_TIME = 60;
+
+  const LEVELS = [
+    { name: "Level 1 — Canopy Dawn", time: 60, minSpeed: 55, speedRange: 75, maxTargets: 6, spawnMin: 1.0, spawnRange: 0.9 },
+    { name: "Level 2 — Emerald Mist", time: 55, minSpeed: 90, speedRange: 95, maxTargets: 7, spawnMin: 0.8, spawnRange: 0.7 },
+    { name: "Level 3 — Sunlit Ruins", time: 50, minSpeed: 125, speedRange: 115, maxTargets: 9, spawnMin: 0.6, spawnRange: 0.5 },
+  ];
 
   const PALETTE = [
     { name: "Emerald", hex: "#2ecc71", glow: "rgba(46, 204, 113, 0.45)" },
@@ -27,12 +44,22 @@
     { name: "Cobalt", hex: "#3498db", glow: "rgba(52, 152, 219, 0.45)" },
   ];
 
+  // Ambient fireflies for the colourful jungle background
+  const fireflies = Array.from({ length: 18 }, () => ({
+    x: Math.random() * W,
+    y: 40 + Math.random() * (H - 120),
+    r: 1.5 + Math.random() * 2.5,
+    phase: Math.random() * Math.PI * 2,
+    speed: 1.2 + Math.random() * 1.8,
+  }));
+
+  let selectedLevel = 0;
   let state = "start"; // "start" | "playing" | "gameover"
   let score = 0;
   let combo = 1;
   let hits = 0;
   let misses = 0;
-  let timeLeft = ROUND_TIME;
+  let timeLeft = LEVELS[0].time;
   let colorIndex = 0;
 
   // Angle in radians: -PI (left) to 0 (right), -PI/2 is straight up
@@ -63,20 +90,45 @@
     });
   }
 
+  function hideAllOverlays() {
+    startOverlay.classList.add("hidden");
+    levelOverlay.classList.add("hidden");
+    howToOverlay.classList.add("hidden");
+    gameOverOverlay.classList.add("hidden");
+  }
+
+  function showMainMenu() {
+    state = "start";
+    tongue.active = false;
+    hideAllOverlays();
+    startOverlay.classList.remove("hidden");
+  }
+
+  function selectLevel(index) {
+    selectedLevel = Math.max(0, Math.min(LEVELS.length - 1, index));
+    levelCards.forEach((card, i) => {
+      card.classList.toggle("active", i === selectedLevel);
+    });
+    selectedLevelLabel.textContent = LEVELS[selectedLevel].name;
+    levelEl.textContent = selectedLevel + 1;
+  }
+
   function updateHUD() {
     scoreEl.textContent = score;
     comboEl.textContent = `x${combo}`;
     timeEl.textContent = Math.max(0, Math.ceil(timeLeft));
+    levelEl.textContent = selectedLevel + 1;
     const deg = Math.round((-aimAngle * 180) / Math.PI);
     angleEl.textContent = `${deg}°`;
   }
 
   function resetGame() {
+    const lvl = LEVELS[selectedLevel];
     score = 0;
     combo = 1;
     hits = 0;
     misses = 0;
-    timeLeft = ROUND_TIME;
+    timeLeft = lvl.time;
     aimAngle = -Math.PI / 2;
     tongue.active = false;
     tongue.length = 0;
@@ -93,24 +145,24 @@
   function startGame() {
     resetGame();
     state = "playing";
-    startOverlay.classList.add("hidden");
-    gameOverOverlay.classList.add("hidden");
+    hideAllOverlays();
     lastTime = performance.now();
   }
 
   function endGame() {
     state = "gameover";
     finalScoreEl.textContent = score;
-    summaryText.textContent = `Captured ${hits} targets · ${misses} mismatches`;
+    summaryText.textContent = `${LEVELS[selectedLevel].name} · Captured ${hits} targets · ${misses} mismatches`;
     gameOverOverlay.classList.remove("hidden");
   }
 
   function spawnTarget() {
+    const lvl = LEVELS[selectedLevel];
     const fromLeft = Math.random() < 0.5;
     const cIdx = Math.floor(Math.random() * PALETTE.length);
     const radius = 18 + Math.random() * 10;
     const y = 75 + Math.random() * (H - 255);
-    const speed = 55 + Math.random() * 85;
+    const speed = lvl.minSpeed + Math.random() * lvl.speedRange;
     targets.push({
       x: fromLeft ? -radius - 10 : W + radius + 10,
       y,
@@ -155,10 +207,11 @@
     aimAngle = Math.max(MIN_ANGLE, Math.min(MAX_ANGLE, aimAngle));
 
     // Spawning
+    const lvl = LEVELS[selectedLevel];
     spawnTimer -= dt;
-    if (spawnTimer <= 0 && targets.length < 7) {
+    if (spawnTimer <= 0 && targets.length < lvl.maxTargets) {
       spawnTarget();
-      spawnTimer = 1.0 + Math.random() * 0.9;
+      spawnTimer = lvl.spawnMin + Math.random() * lvl.spawnRange;
     }
 
     // Update targets
@@ -234,17 +287,122 @@
     updateHUD();
   }
 
-  function drawBackground() {
-    const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, "#10241d");
-    grad.addColorStop(0.75, "#193329");
-    grad.addColorStop(1, "#0d1a14");
-    ctx.fillStyle = grad;
+  function drawBackground(now = performance.now()) {
+    const t = now * 0.001;
+
+    // Vibrant colourful jungle sky
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+    skyGrad.addColorStop(0, "#1c92a6");
+    skyGrad.addColorStop(0.32, "#46c29d");
+    skyGrad.addColorStop(0.62, "#f2d675");
+    skyGrad.addColorStop(1, "#1e6b3a");
+    ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, W, H);
+
+    // Warm sun glow
+    const sunGrad = ctx.createRadialGradient(W * 0.72, 115, 18, W * 0.72, 115, 210);
+    sunGrad.addColorStop(0, "rgba(255, 248, 196, 0.95)");
+    sunGrad.addColorStop(0.35, "rgba(255, 224, 120, 0.4)");
+    sunGrad.addColorStop(1, "rgba(255, 224, 120, 0)");
+    ctx.fillStyle = sunGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Sunbeams
+    ctx.save();
+    ctx.fillStyle = "rgba(255, 246, 190, 0.09)";
+    for (let i = 0; i < 4; i++) {
+      const x = 140 + i * 210;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + 70, 0);
+      ctx.lineTo(x - 60, H);
+      ctx.lineTo(x - 160, H);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Distant teal-green hills
+    ctx.fillStyle = "#1f6f63";
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(0, 345);
+    ctx.quadraticCurveTo(180, 270, 360, 340);
+    ctx.quadraticCurveTo(560, 250, 740, 325);
+    ctx.quadraticCurveTo(840, 290, W, 330);
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Mid-ground lush jungle hills
+    ctx.fillStyle = "#1a5c34";
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(0, 405);
+    ctx.quadraticCurveTo(210, 345, 430, 415);
+    ctx.quadraticCurveTo(680, 340, W, 400);
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Foreground leafy bank
+    ctx.fillStyle = "#124224";
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    ctx.lineTo(0, 470);
+    ctx.quadraticCurveTo(260, 435, 480, 475);
+    ctx.quadraticCurveTo(720, 435, W, 468);
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Hanging jungle vines & side fronds
+    ctx.save();
+    ctx.strokeStyle = "#1b8a42";
+    ctx.lineWidth = 4;
+    const vines = [70, 155, 760, 845];
+    vines.forEach((vx, idx) => {
+      const sway = Math.sin(t * 1.4 + idx) * 8;
+      const len = idx % 2 === 0 ? 150 : 105;
+      ctx.beginPath();
+      ctx.moveTo(vx, 0);
+      ctx.quadraticCurveTo(vx + sway, len * 0.5, vx - sway * 0.5, len);
+      ctx.stroke();
+
+      // Little colourful blossoms on vines
+      ctx.fillStyle = PALETTE[idx % PALETTE.length].hex;
+      ctx.beginPath();
+      ctx.arc(vx - sway * 0.5, len, 6, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Left & right tropical leaf silhouettes
+    const leafColors = ["#27ae60", "#2ecc71", "#16a085"];
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = leafColors[i];
+      ctx.beginPath();
+      ctx.ellipse(-10, 460 - i * 45, 95 - i * 12, 26, -0.35 + i * 0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(W + 10, 460 - i * 45, 95 - i * 12, 26, 0.35 - i * 0.15, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Glowing fireflies
+    ctx.save();
+    fireflies.forEach((f) => {
+      const alpha = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * f.speed + f.phase));
+      ctx.fillStyle = `rgba(255, 243, 148, ${alpha.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y + Math.sin(t + f.phase) * 6, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
 
     // Theodolite survey grid arcs
     ctx.save();
-    ctx.strokeStyle = "rgba(182, 206, 178, 0.12)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
     ctx.lineWidth = 1;
     for (let r = 100; r <= 600; r += 100) {
       ctx.beginPath();
@@ -262,7 +420,7 @@
     }
 
     // Horizon line
-    ctx.strokeStyle = "rgba(196, 171, 108, 0.35)";
+    ctx.strokeStyle = "rgba(255, 224, 130, 0.55)";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(0, PIVOT.y);
@@ -491,8 +649,27 @@
 
   startBtn.addEventListener("click", startGame);
   restartBtn.addEventListener("click", startGame);
+  levelSelectBtn.addEventListener("click", () => {
+    hideAllOverlays();
+    levelOverlay.classList.remove("hidden");
+  });
+  howToPlayBtn.addEventListener("click", () => {
+    hideAllOverlays();
+    howToOverlay.classList.remove("hidden");
+  });
+  levelBackBtn.addEventListener("click", showMainMenu);
+  howToBackBtn.addEventListener("click", showMainMenu);
+  gameOverMenuBtn.addEventListener("click", showMainMenu);
+  hudMenuBtn.addEventListener("click", showMainMenu);
+  levelPlayBtn.addEventListener("click", startGame);
+  levelCards.forEach((card) => {
+    card.addEventListener("click", () => {
+      selectLevel(Number(card.dataset.level));
+    });
+  });
 
   // Initial render
+  selectLevel(0);
   lastTime = performance.now();
   requestAnimationFrame(loop);
 })();

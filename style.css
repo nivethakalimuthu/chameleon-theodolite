@@ -106,8 +106,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(8, 16, 13, 0.78);
-  backdrop-filter: blur(4px);
+  background: rgba(8, 28, 20, 0.42);
+  backdrop-filter: blur(2px);
   padding: 20px;
 }
 
@@ -116,28 +116,132 @@ body {
 }
 
 .overlay-card {
-  max-width: 440px;
+  max-width: 470px;
   width: 100%;
   text-align: center;
   padding: 28px 30px;
-  border-radius: 12px;
-  background: linear-gradient(180deg, #1b2f27 0%, #13221c 100%);
-  border: 1px solid #a88f54;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(19, 46, 35, 0.92) 0%, rgba(12, 30, 22, 0.95) 100%);
+  border: 2px solid #d4b05d;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 240, 190, 0.25);
 }
 
-.overlay-card h1 {
-  font-size: 1.75rem;
+.menu-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(241, 196, 15, 0.18);
+  border: 1px solid rgba(241, 196, 15, 0.55);
+  color: #ffe285;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  margin-bottom: 12px;
+}
+
+.game-title {
+  font-size: 2.2rem;
+  line-height: 1.08;
   letter-spacing: 0.08em;
-  color: #f6df98;
-  margin-bottom: 10px;
+  background: linear-gradient(180deg, #fff3b0 0%, #f1c40f 55%, #e67e22 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
+  margin-bottom: 12px;
+}
+
+.overlay-card h2 {
+  font-size: 1.55rem;
+  letter-spacing: 0.1em;
+  color: #ffe285;
+  margin-bottom: 8px;
 }
 
 .subtitle {
-  color: #bfd1c4;
+  color: #cde3d3;
   font-size: 0.95rem;
   line-height: 1.45;
   margin-bottom: 18px;
+}
+
+.selected-level-note {
+  margin-top: 14px;
+  font-size: 0.85rem;
+  color: #a7d4b3;
+}
+
+.selected-level-note strong {
+  color: #ffe285;
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.menu-buttons.row {
+  flex-direction: row;
+  justify-content: center;
+}
+
+.menu-buttons.row .btn {
+  flex: 1;
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.level-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 8px;
+  border-radius: 10px;
+  border: 2px solid rgba(212, 176, 93, 0.4);
+  background: rgba(9, 24, 18, 0.72);
+  color: #eaf5ed;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+}
+
+.level-card:hover {
+  transform: translateY(-2px);
+  border-color: #f1c40f;
+}
+
+.level-card.active {
+  background: linear-gradient(180deg, rgba(46, 204, 113, 0.28) 0%, rgba(22, 110, 62, 0.35) 100%);
+  border-color: #2ecc71;
+  box-shadow: 0 0 14px rgba(46, 204, 113, 0.35);
+}
+
+.level-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #f1c40f;
+  color: #16140c;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.level-name {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.level-desc {
+  font-size: 0.72rem;
+  color: #b4d2be;
 }
 
 .final-score {
@@ -150,34 +254,50 @@ body {
 .controls-list {
   list-style: none;
   text-align: left;
-  background: rgba(0, 0, 0, 0.25);
-  border: 1px solid rgba(168, 143, 84, 0.35);
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(168, 143, 84, 0.4);
   border-radius: 8px;
   padding: 12px 16px;
   margin-bottom: 20px;
   font-size: 0.9rem;
-  line-height: 1.7;
+  line-height: 1.75;
   color: #dce9e0;
 }
 
 .btn {
-  padding: 11px 28px;
+  padding: 11px 24px;
   border: none;
-  border-radius: 8px;
-  background: linear-gradient(180deg, #e0bd65 0%, #b8913b 100%);
-  color: #16140c;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #f3cd69 0%, #c9922c 100%);
+  color: #181409;
   font-size: 1rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   cursor: pointer;
-  transition: transform 0.12s ease, filter 0.12s ease;
+  transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
 }
 
 .btn:hover {
   transform: translateY(-1px);
   filter: brightness(1.08);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
 }
 
 .btn:active {
   transform: translateY(1px);
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #4ae68c 0%, #20a85a 100%);
+  color: #072112;
+}
+
+.btn-secondary {
+  background: linear-gradient(180deg, #f3cd69 0%, #c9922c 100%);
+  color: #181409;
+}
+
+.btn-small {
+  padding: 6px 14px;
+  font-size: 0.85rem;
 }

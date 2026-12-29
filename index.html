@@ -26,6 +26,10 @@
         <div class="hud-value" id="timeEl">60</div>
       </div>
       <div class="hud-group">
+        <div class="hud-label">Level</div>
+        <div class="hud-value" id="levelEl">1</div>
+      </div>
+      <div class="hud-group">
         <div class="hud-label">Color</div>
         <div class="color-swatches" id="swatchBar">
           <button class="swatch active" data-color="0" title="Green (1)" style="--c: #2ecc71"></button>
@@ -34,30 +38,81 @@
           <button class="swatch" data-color="3" title="Blue (4)" style="--c: #3498db"></button>
         </div>
       </div>
+      <button id="hudMenuBtn" class="btn btn-small" title="Return to Main Menu">Menu</button>
     </header>
 
     <main class="canvas-wrap">
       <canvas id="gameCanvas" width="900" height="560"></canvas>
 
+      <!-- Main Menu -->
       <div class="overlay" id="startOverlay">
-        <div class="overlay-card">
-          <h1>CHAMELEON THEODOLITE</h1>
-          <p class="subtitle">Aim the brass scope, match your chameleon's color, and survey the bugs.</p>
-          <ul class="controls-list">
-            <li><strong>Mouse / A &amp; D</strong> — Aim theodolite</li>
-            <li><strong>Click / W / Enter</strong> — Launch tongue</li>
-            <li><strong>1–4 / Space / Right-Click</strong> — Change color</li>
-          </ul>
-          <button id="startBtn" class="btn">Start Survey</button>
+        <div class="overlay-card menu-card">
+          <div class="menu-badge">JUNGLE SURVEY ARCADE</div>
+          <h1 class="game-title">CHAMELEON<br />THEODOLITE</h1>
+          <p class="subtitle">Aim the brass scope, shift your color, and triangulate tropical targets!</p>
+          <div class="menu-buttons">
+            <button id="startBtn" class="btn btn-primary">Start Game</button>
+            <button id="levelSelectBtn" class="btn btn-secondary">Level Selection</button>
+            <button id="howToPlayBtn" class="btn btn-secondary">How to Play</button>
+          </div>
+          <p class="selected-level-note">Selected: <strong id="selectedLevelLabel">Level 1 — Canopy Dawn</strong></p>
         </div>
       </div>
 
+      <!-- Level Selection -->
+      <div class="overlay hidden" id="levelOverlay">
+        <div class="overlay-card">
+          <h2>LEVEL SELECTION</h2>
+          <p class="subtitle">Choose a jungle sector to survey.</p>
+          <div class="level-grid">
+            <button class="level-card active" data-level="0">
+              <span class="level-num">1</span>
+              <span class="level-name">Canopy Dawn</span>
+              <span class="level-desc">Calm speed · 60s</span>
+            </button>
+            <button class="level-card" data-level="1">
+              <span class="level-num">2</span>
+              <span class="level-name">Emerald Mist</span>
+              <span class="level-desc">Faster targets · 55s</span>
+            </button>
+            <button class="level-card" data-level="2">
+              <span class="level-num">3</span>
+              <span class="level-name">Sunlit Ruins</span>
+              <span class="level-desc">Rapid swarm · 50s</span>
+            </button>
+          </div>
+          <div class="menu-buttons row">
+            <button id="levelBackBtn" class="btn btn-secondary">Back</button>
+            <button id="levelPlayBtn" class="btn btn-primary">Play Level</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- How to Play -->
+      <div class="overlay hidden" id="howToOverlay">
+        <div class="overlay-card">
+          <h2>HOW TO PLAY</h2>
+          <ul class="controls-list">
+            <li><strong>Mouse / A &amp; D (← →)</strong> — Aim the brass theodolite</li>
+            <li><strong>Click / W / ↑ / Enter</strong> — Launch chameleon tongue</li>
+            <li><strong>1–4 / Space / Right-Click</strong> — Change chameleon color</li>
+            <li><strong>Match Colors</strong> — Hit matching targets for distance + combo bonuses!</li>
+            <li><strong>Avoid Mismatch</strong> — Wrong colors reset your combo and subtract 5 points.</li>
+          </ul>
+          <button id="howToBackBtn" class="btn btn-secondary">Back to Menu</button>
+        </div>
+      </div>
+
+      <!-- Game Over -->
       <div class="overlay hidden" id="gameOverOverlay">
         <div class="overlay-card">
           <h1>SURVEY COMPLETE</h1>
           <p class="final-score">Final Score: <span id="finalScoreEl">0</span></p>
           <p class="subtitle" id="summaryText">Great triangulation!</p>
-          <button id="restartBtn" class="btn">Survey Again</button>
+          <div class="menu-buttons row">
+            <button id="gameOverMenuBtn" class="btn btn-secondary">Main Menu</button>
+            <button id="restartBtn" class="btn btn-primary">Survey Again</button>
+          </div>
         </div>
       </div>
     </main>
