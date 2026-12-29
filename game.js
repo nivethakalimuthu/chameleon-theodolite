@@ -92,6 +92,7 @@
   let misses = 0;
   let timeLeft = LEVELS[0].time;
   let colorIndex = 0;
+  let lastConnectedCharge = null;
 
   // Angle in radians: -PI (left) to 0 (right), -PI/2 is straight up
   let aimAngle = -Math.PI / 2;
@@ -244,6 +245,7 @@
     hits = 0;
     misses = 0;
     timeLeft = lvl.time;
+    lastConnectedCharge = null;
     aimAngle = -Math.PI / 2;
     targetAngle = -Math.PI / 2;
     isDragging = false;
@@ -513,7 +515,8 @@
             const sameChargeOnRail = targets.some(
               (other) => other !== t && other.railIndex === t.railIndex && other.chargeType === t.chargeType
             );
-            const isCorrect = t.colorIndex === colorIndex && !sameChargeOnRail;
+            const mustAlternateCharge = selectedLevel >= 1 && lastConnectedCharge !== null && lastConnectedCharge === t.chargeType;
+            const isCorrect = t.colorIndex === colorIndex && !sameChargeOnRail && !mustAlternateCharge;
             connections.push({
               x1: PIVOT.x + Math.cos(tongue.angle) * 34,
               y1: PIVOT.y + Math.sin(tongue.angle) * 34,
@@ -524,6 +527,7 @@
               maxLife: 0.55,
             });
             if (isCorrect) {
+              lastConnectedCharge = t.chargeType;
               const distBonus = Math.round(tongue.length / 25);
               const pts = (10 + distBonus) * combo;
               score += pts;
@@ -531,6 +535,12 @@
               combo = Math.min(combo + 1, 8);
               addPopup(t.x, t.y - 10, `CONNECTED +${pts}`, "#2ecc71");
               targets.splice(i, 1);
+            } else if (mustAlternateCharge) {
+              const needed = lastConnectedCharge === "+" ? "−" : "+";
+              misses += 1;
+              combo = 1;
+              score = Math.max(0, score - 5);
+              addPopup(t.x, t.y - 12, `⚠ ALTERNATE CHARGE: NEED ${needed}`, "#ffbe3b");
             } else if (sameChargeOnRail) {
               misses += 1;
               combo = 1;
@@ -1198,11 +1208,19 @@
   }
 
   function drawTutorialHint() {
-    if (state !== "playing" || selectedLevel !== 0) return;
-    let tip = "1. Aim & rotate: Mouse drag or ← → arrows";
-    if (hits === 1) tip = "2. Press C (or 1–6) to match node colour!";
-    else if (hits === 2) tip = "3. Press Space or Click to connect nodes!";
-    else if (hits >= 3) tip = "Great job! Keep connecting nodes & avoid predator eyes.";
+    if (state !== "playing") return;
+    let tip = "";
+    if (selectedLevel === 0) {
+      tip = "1. Aim & rotate: Mouse drag or ← → arrows";
+      if (hits === 1) tip = "2. Press C (or 1–6) to match node colour!";
+      else if (hits === 2) tip = "3. Press Space or Click to connect nodes!";
+      else if (hits >= 3) tip = "Great job! Keep connecting nodes & avoid predator eyes.";
+    } else if (lastConnectedCharge !== null) {
+      const needed = lastConnectedCharge === "+" ? "−" : "+";
+      tip = `Charge Rule: Next node must be ${needed} (opposite of ${lastConnectedCharge})`;
+    } else {
+      tip = "Charge Rule: Alternate + and − nodes with matching colour!";
+    }
 
     ctx.save();
     ctx.fillStyle = "rgba(9, 26, 19, 0.78)";
