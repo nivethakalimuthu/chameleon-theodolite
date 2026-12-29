@@ -89,6 +89,9 @@
 
   // Angle in radians: -PI (left) to 0 (right), -PI/2 is straight up
   let aimAngle = -Math.PI / 2;
+  let targetAngle = -Math.PI / 2;
+  let isDragging = false;
+  let pointerMoved = false;
   const MIN_ANGLE = -Math.PI + 0.14;
   const MAX_ANGLE = -0.14;
 
@@ -269,8 +272,17 @@
 
     // Keyboard aiming
     const turnSpeed = 2.0;
-    if (keys.left) aimAngle -= turnSpeed * dt;
-    if (keys.right) aimAngle += turnSpeed * dt;
+    if (keys.left) {
+      targetAngle -= turnSpeed * dt;
+    }
+    if (keys.right) {
+      targetAngle += turnSpeed * dt;
+    }
+    targetAngle = Math.max(MIN_ANGLE, Math.min(MAX_ANGLE, targetAngle));
+
+    // Smoothly rotate laser toward targetAngle
+    const smoothFactor = 1 - Math.exp(-14 * dt);
+    aimAngle += (targetAngle - aimAngle) * smoothFactor;
     aimAngle = Math.max(MIN_ANGLE, Math.min(MAX_ANGLE, aimAngle));
 
     // Spawning
@@ -843,8 +855,7 @@
     requestAnimationFrame(loop);
   }
 
-  // Input handlers
-  canvas.addEventListener("mousemove", (e) => {
+  function updateTargetAngleFromEvent(e) {
     const rect = canvas.getBoundingClientRect();
     const scaleX = W / rect.width;
     const scaleY = H / rect.height;
@@ -852,15 +863,34 @@
     const my = (e.clientY - rect.top) * scaleY;
     const angle = Math.atan2(my - PIVOT.y, mx - PIVOT.x);
     if (angle < -0.05 && angle > -Math.PI + 0.05) {
-      aimAngle = Math.max(MIN_ANGLE, Math.min(MAX_ANGLE, angle));
+      targetAngle = Math.max(MIN_ANGLE, Math.min(MAX_ANGLE, angle));
     }
+  }
+
+  // Input handlers (click & drag to smoothly aim, quick click to fire)
+  canvas.addEventListener("mousemove", (e) => {
+    if (isDragging) {
+      pointerMoved = true;
+    }
+    updateTargetAngleFromEvent(e);
   });
 
   canvas.addEventListener("mousedown", (e) => {
     if (e.button === 0) {
-      fireTongue();
+      isDragging = true;
+      pointerMoved = false;
+      updateTargetAngleFromEvent(e);
     } else if (e.button === 2) {
       setColor(colorIndex + 1);
+    }
+  });
+
+  window.addEventListener("mouseup", (e) => {
+    if (e.button === 0 && isDragging) {
+      isDragging = false;
+      if (!pointerMoved) {
+        fireTongue();
+      }
     }
   });
 
