@@ -112,6 +112,7 @@
   };
 
   let targets = [];
+  let connections = [];
   let popups = [];
   let spawnTimer = 0;
   let lastTime = 0;
@@ -195,6 +196,7 @@
     tongue.active = false;
     tongue.length = 0;
     targets = [];
+    connections = [];
     popups = [];
     spawnTimer = 0.25;
     setColor(0);
@@ -333,7 +335,7 @@
         const tipX = PIVOT.x + Math.cos(tongue.angle) * tongue.length;
         const tipY = PIVOT.y + Math.sin(tongue.angle) * tongue.length;
 
-        // Check collision with targets
+        // Check collision with energy nodes
         for (let i = targets.length - 1; i >= 0; i--) {
           const t = targets[i];
           const dx = tipX - t.x;
@@ -341,19 +343,29 @@
           if (Math.hypot(dx, dy) <= t.radius + 9) {
             tongue.hitTarget = true;
             tongue.extending = false;
-            if (t.colorIndex === colorIndex) {
+            const isCorrect = t.colorIndex === colorIndex;
+            connections.push({
+              x1: PIVOT.x + Math.cos(tongue.angle) * 34,
+              y1: PIVOT.y + Math.sin(tongue.angle) * 34,
+              x2: t.x,
+              y2: t.y,
+              correct: isCorrect,
+              life: 0.55,
+              maxLife: 0.55,
+            });
+            if (isCorrect) {
               const distBonus = Math.round(tongue.length / 25);
               const pts = (10 + distBonus) * combo;
               score += pts;
               hits += 1;
               combo = Math.min(combo + 1, 8);
-              addPopup(t.x, t.y - 10, `+${pts}`, PALETTE[t.colorIndex].hex);
+              addPopup(t.x, t.y - 10, `CONNECTED +${pts}`, "#2ecc71");
               targets.splice(i, 1);
             } else {
               misses += 1;
               combo = 1;
               score = Math.max(0, score - 5);
-              addPopup(t.x, t.y - 10, "MISMATCH -5", "#ff9f9f");
+              addPopup(t.x, t.y - 10, "WRONG NODE -5", "#e74c3c");
             }
             break;
           }
@@ -374,6 +386,12 @@
           tongue.active = false;
         }
       }
+    }
+
+    // Update connection feedback beams
+    for (let i = connections.length - 1; i >= 0; i--) {
+      connections[i].life -= dt;
+      if (connections[i].life <= 0) connections.splice(i, 1);
     }
 
     // Update popups
@@ -859,9 +877,42 @@
     ctx.restore();
   }
 
+  function drawConnections() {
+    ctx.save();
+    ctx.lineCap = "round";
+    connections.forEach((conn) => {
+      const alpha = Math.max(0, conn.life / conn.maxLife);
+      const beamColor = conn.correct ? "#2ecc71" : "#e74c3c";
+      const glowColor = conn.correct ? "rgba(46, 204, 113, 0.55)" : "rgba(231, 76, 60, 0.55)";
+      ctx.globalAlpha = alpha;
+      ctx.shadowColor = beamColor;
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = glowColor;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(conn.x1, conn.y1);
+      ctx.lineTo(conn.x2, conn.y2);
+      ctx.stroke();
+
+      ctx.strokeStyle = beamColor;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(conn.x1, conn.y1);
+      ctx.lineTo(conn.x2, conn.y2);
+      ctx.stroke();
+
+      ctx.fillStyle = beamColor;
+      ctx.beginPath();
+      ctx.arc(conn.x2, conn.y2, 10 + (1 - alpha) * 16, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
   function render(now) {
     drawBackground(now);
     drawSightline(now);
+    drawConnections();
     drawTargets();
     drawTongue();
     drawTheodoliteAndChameleon();
