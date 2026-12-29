@@ -244,6 +244,53 @@ body {
   color: #b4d2be;
 }
 
+.level-status {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #7ee8a8;
+  margin-top: 2px;
+}
+
+.level-card.locked {
+  opacity: 0.52;
+  cursor: not-allowed;
+  border-color: rgba(150, 165, 155, 0.35);
+  background: rgba(14, 22, 18, 0.65);
+}
+
+.level-card.locked:hover {
+  transform: none;
+  border-color: rgba(150, 165, 155, 0.35);
+}
+
+.level-card.locked .level-num {
+  background: #47574d;
+  color: #dce6df;
+  font-size: 0.8rem;
+}
+
+.level-card.locked .level-status {
+  color: #d6c28f;
+}
+
+.unlock-banner {
+  margin-bottom: 16px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(46, 204, 113, 0.2);
+  border: 1px solid #2ecc71;
+  color: #9ff7c2;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.unlock-banner.hidden,
+.btn.hidden {
+  display: none;
+}
+
 .final-score {
   font-size: 1.35rem;
   font-weight: 700;

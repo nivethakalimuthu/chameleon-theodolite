@@ -55,7 +55,7 @@
             <button id="levelSelectBtn" class="btn btn-secondary">Level Selection</button>
             <button id="howToPlayBtn" class="btn btn-secondary">How to Play</button>
           </div>
-          <p class="selected-level-note">Selected: <strong id="selectedLevelLabel">Level 1 — Canopy Dawn</strong></p>
+          <p class="selected-level-note">Selected: <strong id="selectedLevelLabel">Easy — Canopy Dawn</strong></p>
         </div>
       </div>
 
@@ -67,18 +67,21 @@
           <div class="level-grid">
             <button class="level-card active" data-level="0">
               <span class="level-num">1</span>
-              <span class="level-name">Canopy Dawn</span>
+              <span class="level-name">Easy</span>
               <span class="level-desc">Calm speed · 60s</span>
+              <span class="level-status">Unlocked</span>
             </button>
-            <button class="level-card" data-level="1">
-              <span class="level-num">2</span>
-              <span class="level-name">Emerald Mist</span>
+            <button class="level-card locked" data-level="1" disabled>
+              <span class="level-num">🔒</span>
+              <span class="level-name">Medium</span>
               <span class="level-desc">Faster targets · 55s</span>
+              <span class="level-status">Complete Easy</span>
             </button>
-            <button class="level-card" data-level="2">
-              <span class="level-num">3</span>
-              <span class="level-name">Sunlit Ruins</span>
+            <button class="level-card locked" data-level="2" disabled>
+              <span class="level-num">🔒</span>
+              <span class="level-name">Hard</span>
               <span class="level-desc">Rapid swarm · 50s</span>
+              <span class="level-status">Complete Medium</span>
             </button>
           </div>
           <div class="menu-buttons row">
@@ -109,9 +112,11 @@
           <h1>SURVEY COMPLETE</h1>
           <p class="final-score">Final Score: <span id="finalScoreEl">0</span></p>
           <p class="subtitle" id="summaryText">Great triangulation!</p>
+          <p class="unlock-banner hidden" id="unlockBanner"></p>
           <div class="menu-buttons row">
             <button id="gameOverMenuBtn" class="btn btn-secondary">Main Menu</button>
-            <button id="restartBtn" class="btn btn-primary">Survey Again</button>
+            <button id="restartBtn" class="btn btn-secondary">Replay</button>
+            <button id="nextLevelBtn" class="btn btn-primary hidden">Next Level</button>
           </div>
         </div>
       </div>

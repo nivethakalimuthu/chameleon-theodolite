@@ -22,6 +22,8 @@
   const gameOverMenuBtn = document.getElementById("gameOverMenuBtn");
   const hudMenuBtn = document.getElementById("hudMenuBtn");
   const restartBtn = document.getElementById("restartBtn");
+  const nextLevelBtn = document.getElementById("nextLevelBtn");
+  const unlockBanner = document.getElementById("unlockBanner");
   const selectedLevelLabel = document.getElementById("selectedLevelLabel");
   const levelCards = Array.from(document.querySelectorAll(".level-card"));
   const swatches = Array.from(document.querySelectorAll(".swatch"));
@@ -30,12 +32,22 @@
   const H = canvas.height;
   const PIVOT = { x: W / 2, y: H - 64 };
   const MAX_TONGUE_LEN = 640;
+  const UNLOCK_STORAGE_KEY = "chameleon_theodolite_unlocked_level";
 
   const LEVELS = [
-    { name: "Level 1 — Canopy Dawn", time: 60, minSpeed: 55, speedRange: 75, maxTargets: 6, spawnMin: 1.0, spawnRange: 0.9 },
-    { name: "Level 2 — Emerald Mist", time: 55, minSpeed: 90, speedRange: 95, maxTargets: 7, spawnMin: 0.8, spawnRange: 0.7 },
-    { name: "Level 3 — Sunlit Ruins", time: 50, minSpeed: 125, speedRange: 115, maxTargets: 9, spawnMin: 0.6, spawnRange: 0.5 },
+    { label: "Easy", name: "Easy — Canopy Dawn", time: 60, minSpeed: 55, speedRange: 75, maxTargets: 6, spawnMin: 1.0, spawnRange: 0.9, lockHint: "" },
+    { label: "Medium", name: "Medium — Emerald Mist", time: 55, minSpeed: 90, speedRange: 95, maxTargets: 7, spawnMin: 0.8, spawnRange: 0.7, lockHint: "Complete Easy" },
+    { label: "Hard", name: "Hard — Sunlit Ruins", time: 50, minSpeed: 125, speedRange: 115, maxTargets: 9, spawnMin: 0.6, spawnRange: 0.5, lockHint: "Complete Medium" },
   ];
+
+  // Highest unlocked level index: 0 = Easy, 1 = Medium, 2 = Hard
+  let highestUnlocked = 0;
+  try {
+    const saved = Number(localStorage.getItem(UNLOCK_STORAGE_KEY));
+    if (!Number.isNaN(saved) && saved >= 0 && saved < LEVELS.length) {
+      highestUnlocked = saved;
+    }
+  } catch (_) {}
 
   const PALETTE = [
     { name: "Emerald", hex: "#2ecc71", glow: "rgba(46, 204, 113, 0.45)" },
@@ -104,20 +116,33 @@
     startOverlay.classList.remove("hidden");
   }
 
-  function selectLevel(index) {
-    selectedLevel = Math.max(0, Math.min(LEVELS.length - 1, index));
+  function refreshLevelCards() {
     levelCards.forEach((card, i) => {
-      card.classList.toggle("active", i === selectedLevel);
+      const unlocked = i <= highestUnlocked;
+      card.disabled = !unlocked;
+      card.classList.toggle("locked", !unlocked);
+      card.classList.toggle("active", unlocked && i === selectedLevel);
+
+      const numEl = card.querySelector(".level-num");
+      const statusEl = card.querySelector(".level-status");
+      if (numEl) numEl.textContent = unlocked ? String(i + 1) : "🔒";
+      if (statusEl) statusEl.textContent = unlocked ? "Unlocked" : LEVELS[i].lockHint;
     });
+  }
+
+  function selectLevel(index) {
+    if (index > highestUnlocked) return;
+    selectedLevel = Math.max(0, Math.min(highestUnlocked, index));
+    refreshLevelCards();
     selectedLevelLabel.textContent = LEVELS[selectedLevel].name;
-    levelEl.textContent = selectedLevel + 1;
+    levelEl.textContent = LEVELS[selectedLevel].label;
   }
 
   function updateHUD() {
     scoreEl.textContent = score;
     comboEl.textContent = `x${combo}`;
     timeEl.textContent = Math.max(0, Math.ceil(timeLeft));
-    levelEl.textContent = selectedLevel + 1;
+    levelEl.textContent = LEVELS[selectedLevel].label;
     const deg = Math.round((-aimAngle * 180) / Math.PI);
     angleEl.textContent = `${deg}°`;
   }
@@ -153,6 +178,32 @@
     state = "gameover";
     finalScoreEl.textContent = score;
     summaryText.textContent = `${LEVELS[selectedLevel].name} · Captured ${hits} targets · ${misses} mismatches`;
+
+    let unlockedText = "";
+    if (selectedLevel < LEVELS.length - 1 && highestUnlocked < selectedLevel + 1) {
+      highestUnlocked = selectedLevel + 1;
+      try {
+        localStorage.setItem(UNLOCK_STORAGE_KEY, String(highestUnlocked));
+      } catch (_) {}
+      unlockedText = `Unlocked ${LEVELS[highestUnlocked].label}!`;
+    }
+
+    refreshLevelCards();
+
+    if (unlockedText) {
+      unlockBanner.textContent = unlockedText;
+      unlockBanner.classList.remove("hidden");
+    } else {
+      unlockBanner.classList.add("hidden");
+    }
+
+    if (selectedLevel < LEVELS.length - 1 && selectedLevel + 1 <= highestUnlocked) {
+      nextLevelBtn.textContent = `Play ${LEVELS[selectedLevel + 1].label}`;
+      nextLevelBtn.classList.remove("hidden");
+    } else {
+      nextLevelBtn.classList.add("hidden");
+    }
+
     gameOverOverlay.classList.remove("hidden");
   }
 
@@ -650,8 +701,15 @@
   startBtn.addEventListener("click", startGame);
   restartBtn.addEventListener("click", startGame);
   levelSelectBtn.addEventListener("click", () => {
+    refreshLevelCards();
     hideAllOverlays();
     levelOverlay.classList.remove("hidden");
+  });
+  nextLevelBtn.addEventListener("click", () => {
+    if (selectedLevel + 1 <= highestUnlocked) {
+      selectLevel(selectedLevel + 1);
+      startGame();
+    }
   });
   howToPlayBtn.addEventListener("click", () => {
     hideAllOverlays();
