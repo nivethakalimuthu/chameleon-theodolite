@@ -244,6 +244,9 @@
     misses = 0;
     timeLeft = lvl.time;
     aimAngle = -Math.PI / 2;
+    targetAngle = -Math.PI / 2;
+    isDragging = false;
+    pointerMoved = false;
     tongue.active = false;
     tongue.length = 0;
     targets = [];
@@ -473,29 +476,28 @@
           }
         }
 
-        if (!tongue.extending) {
-          return;
-        }
-
-        // Check collision with dangerous predator eyes
-        for (let i = 0; i < predatorEyes.length; i++) {
-          const p = predatorEyes[i];
-          if (Math.hypot(tipX - p.x, tipY - p.y) <= p.radius + 6) {
-            if (LEVELS[selectedLevel].unlimitedAttempts) {
-              tongue.extending = false;
-              combo = 1;
-              addPopup(p.x, p.y - 16, "TRY AGAIN — AVOID EYES!", "#ffbe3b");
-              break;
+        if (tongue.extending) {
+          // Check collision with dangerous predator eyes
+          for (let i = 0; i < predatorEyes.length; i++) {
+            const p = predatorEyes[i];
+            if (Math.hypot(tipX - p.x, tipY - p.y) <= p.radius + 6) {
+              if (LEVELS[selectedLevel].unlimitedAttempts) {
+                tongue.extending = false;
+                combo = 1;
+                addPopup(p.x, p.y - 16, "TRY AGAIN — AVOID EYES!", "#ffbe3b");
+                break;
+              }
+              tongue.active = false;
+              addPopup(p.x, p.y - 16, "PREDATOR ALERT!", "#ff4757");
+              endGame("Hit a Predator Eye!");
+              return;
             }
-            tongue.active = false;
-            addPopup(p.x, p.y - 16, "PREDATOR ALERT!", "#ff4757");
-            endGame("Hit a Predator Eye!");
-            return;
           }
         }
 
-        // Check collision with energy nodes
-        for (let i = targets.length - 1; i >= 0; i--) {
+        if (tongue.extending) {
+          // Check collision with energy nodes
+          for (let i = targets.length - 1; i >= 0; i--) {
           const t = targets[i];
           const dx = tipX - t.x;
           const dy = tipY - t.y;
@@ -535,6 +537,7 @@
               addPopup(t.x, t.y - 10, "⚠ WRONG NODE COLOUR -5", "#e74c3c");
             }
             break;
+          }
           }
         }
 
