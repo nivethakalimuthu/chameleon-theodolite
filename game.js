@@ -50,11 +50,14 @@
   } catch (_) {}
 
   const PALETTE = [
-    { name: "Emerald", hex: "#2ecc71", glow: "rgba(46, 204, 113, 0.45)" },
-    { name: "Crimson", hex: "#e74c3c", glow: "rgba(231, 76, 60, 0.45)" },
-    { name: "Amber", hex: "#f1c40f", glow: "rgba(241, 196, 15, 0.45)" },
-    { name: "Cobalt", hex: "#3498db", glow: "rgba(52, 152, 219, 0.45)" },
+    { name: "Red", hex: "#e74c3c", glow: "rgba(231, 76, 60, 0.45)" },
+    { name: "Blue", hex: "#3498db", glow: "rgba(52, 152, 219, 0.45)" },
+    { name: "Green", hex: "#2ecc71", glow: "rgba(46, 204, 113, 0.45)" },
+    { name: "Yellow", hex: "#f1c40f", glow: "rgba(241, 196, 15, 0.45)" },
+    { name: "Purple", hex: "#9b59b6", glow: "rgba(155, 89, 182, 0.45)" },
   ];
+
+  const CHARGE_TYPES = ["+", "−"];
 
   // Ambient fireflies and drifting leaves for the colourful jungle background
   const fireflies = Array.from({ length: 20 }, () => ({
@@ -221,7 +224,8 @@
     const lvl = LEVELS[selectedLevel];
     const fromLeft = Math.random() < 0.5;
     const cIdx = Math.floor(Math.random() * PALETTE.length);
-    const radius = 18 + Math.random() * 10;
+    const chargeType = CHARGE_TYPES[Math.floor(Math.random() * CHARGE_TYPES.length)];
+    const radius = 20 + Math.random() * 8;
     const y = 75 + Math.random() * (H - 255);
     const speed = lvl.minSpeed + Math.random() * lvl.speedRange;
     targets.push({
@@ -230,6 +234,8 @@
       vx: fromLeft ? speed : -speed,
       radius,
       colorIndex: cIdx,
+      color: PALETTE[cIdx].name,
+      chargeType,
       bobPhase: Math.random() * Math.PI * 2,
       bobAmp: 10 + Math.random() * 16,
       baseY: y,
@@ -646,30 +652,42 @@
       const c = PALETTE[t.colorIndex];
       ctx.save();
 
-      // Subtle glow
+      // Outer energy glow
       ctx.beginPath();
-      ctx.arc(t.x, t.y, t.radius + 6, 0, Math.PI * 2);
+      ctx.arc(t.x, t.y, t.radius + 8, 0, Math.PI * 2);
       ctx.fillStyle = c.glow;
       ctx.fill();
 
-      // Body
+      // Charge ring (dashed for negative, solid for positive)
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, t.radius + 4, 0, Math.PI * 2);
+      ctx.strokeStyle = t.chargeType === "+" ? "rgba(255,255,255,0.8)" : "rgba(20,20,30,0.75)";
+      ctx.lineWidth = 2;
+      if (t.chargeType === "−") ctx.setLineDash([5, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Node core
       ctx.beginPath();
       ctx.arc(t.x, t.y, t.radius, 0, Math.PI * 2);
       ctx.fillStyle = c.hex;
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = "rgba(255,255,255,0.65)";
+      ctx.strokeStyle = "rgba(255,255,255,0.75)";
       ctx.stroke();
 
-      // Survey crosshair inside target
-      ctx.strokeStyle = "rgba(10, 20, 15, 0.65)";
-      ctx.lineWidth = 1.5;
+      // Inner specular highlight
       ctx.beginPath();
-      ctx.moveTo(t.x - t.radius * 0.55, t.y);
-      ctx.lineTo(t.x + t.radius * 0.55, t.y);
-      ctx.moveTo(t.x, t.y - t.radius * 0.55);
-      ctx.lineTo(t.x, t.y + t.radius * 0.55);
-      ctx.stroke();
+      ctx.arc(t.x - t.radius * 0.3, t.y - t.radius * 0.3, t.radius * 0.25, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,0.35)";
+      ctx.fill();
+
+      // Charge symbol (+ / −)
+      ctx.fillStyle = t.color === "Yellow" ? "#1d1d12" : "#ffffff";
+      ctx.font = `bold ${Math.round(t.radius * 0.95)}px Segoe UI, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(t.chargeType, t.x, t.y + 1);
 
       ctx.restore();
     });
@@ -819,7 +837,7 @@
       e.preventDefault();
       setColor(colorIndex + 1);
     }
-    if (["1", "2", "3", "4"].includes(e.key)) {
+    if (["1", "2", "3", "4", "5"].includes(e.key)) {
       setColor(Number(e.key) - 1);
     }
   });
