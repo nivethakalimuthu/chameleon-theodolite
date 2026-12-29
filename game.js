@@ -41,7 +41,7 @@
   const LEVELS = [
     { label: "Easy", name: "Easy — Canopy Dawn", time: 90, minSpeed: 38, speedRange: 30, maxTargets: 3, initialNodes: 3, spawnMin: 1.4, spawnRange: 0.8, lockHint: "", unlimitedAttempts: true },
     { label: "Medium", name: "Medium — Emerald Mist", time: 55, minSpeed: 78, speedRange: 68, maxTargets: 6, initialNodes: 4, spawnMin: 0.9, spawnRange: 0.7, lockHint: "Complete Easy", unlimitedAttempts: false },
-    { label: "Hard", name: "Hard — Sunlit Ruins", time: 50, minSpeed: 125, speedRange: 115, maxTargets: 9, initialNodes: 4, spawnMin: 0.6, spawnRange: 0.5, lockHint: "Complete Medium", unlimitedAttempts: false },
+    { label: "Hard", name: "Hard — Sunlit Ruins", time: 45, minSpeed: 125, speedRange: 115, maxTargets: 9, initialNodes: 7, spawnMin: 0.55, spawnRange: 0.45, lockHint: "Complete Medium", unlimitedAttempts: false },
   ];
 
   // Highest unlocked level index: 0 = Easy, 1 = Medium, 2 = Hard
@@ -213,7 +213,11 @@
       obstacles.push({ type: "platform", x: 105, y: 185, w: 110, h: 18 });
     }
     if (selectedLevel >= 2) {
-      obstacles.push({ type: "chain", x: 290, y: 55, w: 22, h: 110 });
+      // Narrow laser paths & extra dangerous chain for Level 3 (Hard)
+      obstacles.push({ type: "chain", x: 290, y: 55, w: 22, h: 115 });
+      obstacles.push({ type: "chain", x: 615, y: 50, w: 22, h: 105 });
+      obstacles.push({ type: "platform", x: 350, y: 245, w: 72, h: 18 });
+      obstacles.push({ type: "platform", x: 478, y: 245, w: 72, h: 18 });
     }
   }
 
