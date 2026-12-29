@@ -213,11 +213,11 @@
       obstacles.push({ type: "platform", x: 105, y: 185, w: 110, h: 18 });
     }
     if (selectedLevel >= 2) {
-      // Narrow laser paths & extra dangerous chain for Level 3 (Hard)
-      obstacles.push({ type: "chain", x: 290, y: 55, w: 22, h: 115 });
-      obstacles.push({ type: "chain", x: 615, y: 50, w: 22, h: 105 });
-      obstacles.push({ type: "platform", x: 350, y: 245, w: 72, h: 18 });
-      obstacles.push({ type: "platform", x: 478, y: 245, w: 72, h: 18 });
+      // Narrow laser paths & moving danger zones for Level 3 (Hard)
+      obstacles.push({ type: "chain", x: 290, y: 55, w: 22, h: 115, baseX: 290, moveAmp: 24, moveSpeed: 1.8 });
+      obstacles.push({ type: "chain", x: 615, y: 50, w: 22, h: 105, baseX: 615, moveAmp: 24, moveSpeed: 2.1 });
+      obstacles.push({ type: "platform", x: 342, y: 245, w: 68, h: 18, baseX: 342, moveAmp: 20, moveSpeed: 1.4 });
+      obstacles.push({ type: "platform", x: 490, y: 245, w: 68, h: 18, baseX: 490, moveAmp: 20, moveSpeed: 1.4 });
     }
   }
 
@@ -442,6 +442,14 @@
         targets.splice(i, 1);
       }
     }
+
+    // Moving danger zones (Level 3 chains and narrow corridor platforms)
+    const nowSec = performance.now() * 0.001;
+    obstacles.forEach((obs, idx) => {
+      if (obs.moveAmp) {
+        obs.x = obs.baseX + Math.sin(nowSec * obs.moveSpeed + idx) * obs.moveAmp;
+      }
+    });
 
     // Predator eye spawning & movement
     predatorTimer -= dt;
