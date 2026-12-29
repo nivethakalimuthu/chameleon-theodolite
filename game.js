@@ -63,6 +63,7 @@
   ];
 
   const CHARGE_TYPES = ["+", "−"];
+  const RAIL_YS = [125, 225, 325];
 
   // Ambient fireflies and drifting leaves for the colourful jungle background
   const fireflies = Array.from({ length: 20 }, () => ({
@@ -250,20 +251,39 @@
     const lvl = LEVELS[selectedLevel];
     const fromLeft = Math.random() < 0.5;
     const cIdx = Math.floor(Math.random() * PALETTE.length);
-    const chargeType = CHARGE_TYPES[Math.floor(Math.random() * CHARGE_TYPES.length)];
     const radius = 20 + Math.random() * 8;
-    const y = 75 + Math.random() * (H - 255);
     const speed = lvl.minSpeed + Math.random() * lvl.speedRange;
+
+    // Pick a rail and ensure no two nodes with the same charge share the same rail
+    const railIndex = Math.floor(Math.random() * RAIL_YS.length);
+    const railNodes = targets.filter((t) => t.railIndex === railIndex);
+    const hasPos = railNodes.some((t) => t.chargeType === "+");
+    const hasNeg = railNodes.some((t) => t.chargeType === "−");
+
+    let chargeType;
+    if (hasPos && hasNeg) {
+      // Rail already has one positive and one negative node; try another rail next spawn
+      return;
+    } else if (hasPos) {
+      chargeType = "−";
+    } else if (hasNeg) {
+      chargeType = "+";
+    } else {
+      chargeType = CHARGE_TYPES[Math.floor(Math.random() * CHARGE_TYPES.length)];
+    }
+
+    const y = RAIL_YS[railIndex];
     targets.push({
       x: fromLeft ? -radius - 10 : W + radius + 10,
       y,
+      railIndex,
       vx: fromLeft ? speed : -speed,
       radius,
       colorIndex: cIdx,
       color: PALETTE[cIdx].name,
       chargeType,
       bobPhase: Math.random() * Math.PI * 2,
-      bobAmp: 10 + Math.random() * 16,
+      bobAmp: 4,
       baseY: y,
     });
   }
@@ -343,7 +363,10 @@
           if (Math.hypot(dx, dy) <= t.radius + 9) {
             tongue.hitTarget = true;
             tongue.extending = false;
-            const isCorrect = t.colorIndex === colorIndex;
+            const sameChargeOnRail = targets.some(
+              (other) => other !== t && other.railIndex === t.railIndex && other.chargeType === t.chargeType
+            );
+            const isCorrect = t.colorIndex === colorIndex && !sameChargeOnRail;
             connections.push({
               x1: PIVOT.x + Math.cos(tongue.angle) * 34,
               y1: PIVOT.y + Math.sin(tongue.angle) * 34,
@@ -361,11 +384,16 @@
               combo = Math.min(combo + 1, 8);
               addPopup(t.x, t.y - 10, `CONNECTED +${pts}`, "#2ecc71");
               targets.splice(i, 1);
+            } else if (sameChargeOnRail) {
+              misses += 1;
+              combo = 1;
+              score = Math.max(0, score - 5);
+              addPopup(t.x, t.y - 12, "⚠ INVALID: SAME CHARGE ON RAIL", "#ff6b6b");
             } else {
               misses += 1;
               combo = 1;
               score = Math.max(0, score - 5);
-              addPopup(t.x, t.y - 10, "WRONG NODE -5", "#e74c3c");
+              addPopup(t.x, t.y - 10, "⚠ WRONG NODE COLOUR -5", "#e74c3c");
             }
             break;
           }
@@ -644,6 +672,20 @@
       ctx.arc(f.x, f.y + Math.sin(t + f.phase) * 6, f.r, 0, Math.PI * 2);
       ctx.fill();
     });
+    ctx.restore();
+
+    // Horizontal energy rails
+    ctx.save();
+    ctx.strokeStyle = "rgba(255, 240, 180, 0.35)";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([12, 8]);
+    RAIL_YS.forEach((ry) => {
+      ctx.beginPath();
+      ctx.moveTo(0, ry);
+      ctx.lineTo(W, ry);
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
     ctx.restore();
 
     // Theodolite survey grid arcs
