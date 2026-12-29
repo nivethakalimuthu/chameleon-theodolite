@@ -114,6 +114,7 @@
 
   let targets = [];
   let predatorEyes = [];
+  let obstacles = [];
   let connections = [];
   let popups = [];
   let spawnTimer = 0;
@@ -188,6 +189,44 @@
     angleEl.textContent = `${deg}°`;
   }
 
+  function buildObstacles() {
+    obstacles = [
+      // Blocking rock
+      { type: "rock", x: 185, y: 265, w: 68, h: 40 },
+      // Blocking stone/wood platform
+      { type: "platform", x: 565, y: 270, w: 130, h: 20 },
+      // Dangerous hanging chain
+      { type: "chain", x: 438, y: 40, w: 22, h: 115 },
+    ];
+    if (selectedLevel >= 1) {
+      obstacles.push({ type: "rock", x: 690, y: 175, w: 58, h: 36 });
+    }
+    if (selectedLevel >= 2) {
+      obstacles.push({ type: "chain", x: 290, y: 55, w: 22, h: 110 });
+    }
+  }
+
+  function pointInObstacle(px, py, obs) {
+    return px >= obs.x && px <= obs.x + obs.w && py >= obs.y && py <= obs.y + obs.h;
+  }
+
+  function raycastObstacles(startX, startY, dirX, dirY, maxLen) {
+    const step = 6;
+    for (let d = 0; d <= maxLen; d += step) {
+      const px = startX + dirX * d;
+      const py = startY + dirY * d;
+      for (let i = 0; i < obstacles.length; i++) {
+        if (pointInObstacle(px, py, obstacles[i])) {
+          return { hit: true, dist: d, x: px, y: py, obstacle: obstacles[i] };
+        }
+      }
+      if (px < 0 || px > W || py < 0) {
+        return { hit: false, dist: d, x: px, y: py, obstacle: null };
+      }
+    }
+    return { hit: false, dist: maxLen, x: startX + dirX * maxLen, y: startY + dirY * maxLen, obstacle: null };
+  }
+
   function resetGame() {
     const lvl = LEVELS[selectedLevel];
     score = 0;
@@ -202,6 +241,7 @@
     predatorEyes = [];
     connections = [];
     popups = [];
+    buildObstacles();
     spawnTimer = 0.25;
     predatorTimer = 2.5;
     setColor(0);
@@ -405,6 +445,27 @@
         tongue.length += tongue.speed * dt;
         const tipX = PIVOT.x + Math.cos(tongue.angle) * tongue.length;
         const tipY = PIVOT.y + Math.sin(tongue.angle) * tongue.length;
+
+        // Check collision with blocking obstacles (rocks, platforms, dangerous chains)
+        for (let i = 0; i < obstacles.length; i++) {
+          const obs = obstacles[i];
+          if (pointInObstacle(tipX, tipY, obs)) {
+            tongue.extending = false;
+            if (obs.type === "chain") {
+              misses += 1;
+              combo = 1;
+              score = Math.max(0, score - 10);
+              addPopup(tipX, tipY - 12, "⚠ DANGER CHAIN -10", "#ff6b6b");
+            } else {
+              addPopup(tipX, tipY - 12, "BLOCKED", "#ffe285");
+            }
+            break;
+          }
+        }
+
+        if (!tongue.extending) {
+          return;
+        }
 
         // Check collision with dangerous predator eyes
         for (let i = 0; i < predatorEyes.length; i++) {
@@ -784,8 +845,9 @@
     const startY = PIVOT.y + Math.sin(aimAngle) * 34;
     const dirX = Math.cos(aimAngle);
     const dirY = Math.sin(aimAngle);
-    const endX = PIVOT.x + dirX * MAX_TONGUE_LEN;
-    const endY = PIVOT.y + dirY * MAX_TONGUE_LEN;
+    const cast = raycastObstacles(startX, startY, dirX, dirY, MAX_TONGUE_LEN);
+    const endX = cast.x;
+    const endY = cast.y;
     const c = PALETTE[colorIndex];
     const pulse = 0.8 + 0.2 * Math.sin(now * 0.008);
 
@@ -829,6 +891,16 @@
     ctx.beginPath();
     ctx.arc(startX, startY, 5 * pulse, 0, Math.PI * 2);
     ctx.fill();
+
+    // Impact spark where laser hits a blocking obstacle
+    if (cast.hit) {
+      ctx.fillStyle = cast.obstacle.type === "chain" ? "#ff4757" : "#ffe285";
+      ctx.shadowColor = cast.obstacle.type === "chain" ? "#ff4757" : "#f1c40f";
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(endX, endY, 6 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Protractor arc around pivot
     ctx.shadowBlur = 0;
@@ -1051,10 +1123,60 @@
     });
   }
 
+  function drawObstacles() {
+    obstacles.forEach((obs) => {
+      ctx.save();
+      if (obs.type === "rock") {
+        const cx = obs.x + obs.w / 2;
+        const cy = obs.y + obs.h / 2;
+        ctx.fillStyle = "#4d5d53";
+        ctx.strokeStyle = "#222b25";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, obs.w / 2, obs.h / 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#34c759";
+        ctx.beginPath();
+        ctx.ellipse(cx - 4, obs.y + obs.h * 0.28, obs.w * 0.36, obs.h * 0.2, 0, Math.PI, 0);
+        ctx.fill();
+      } else if (obs.type === "platform") {
+        ctx.fillStyle = "#7a542e";
+        ctx.strokeStyle = "#3e2813";
+        ctx.lineWidth = 2;
+        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+        ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+        // Stone/moss top edge
+        ctx.fillStyle = "#2ecc71";
+        ctx.fillRect(obs.x, obs.y, obs.w, 5);
+      } else if (obs.type === "chain") {
+        const cx = obs.x + obs.w / 2;
+        ctx.strokeStyle = "#95a5a6";
+        ctx.lineWidth = 4;
+        for (let ly = obs.y + 8; ly < obs.y + obs.h; ly += 16) {
+          ctx.beginPath();
+          ctx.ellipse(cx, ly, 6, 9, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        // Spiked danger tip
+        ctx.fillStyle = "#ff4757";
+        ctx.beginPath();
+        ctx.moveTo(cx - 9, obs.y + obs.h - 4);
+        ctx.lineTo(cx + 9, obs.y + obs.h - 4);
+        ctx.lineTo(cx, obs.y + obs.h + 12);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+  }
+
   function render(now) {
     drawBackground(now);
     drawSightline(now);
     drawConnections();
+    drawObstacles();
     drawPredatorEyes();
     drawTargets();
     drawTongue();
