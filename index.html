@@ -150,16 +150,16 @@
         </div>
       </div>
 
-      <!-- Game Over -->
+      <!-- Game Over / Level Completed -->
       <div class="overlay hidden" id="gameOverOverlay">
         <div class="overlay-card">
-          <h1>SURVEY COMPLETE</h1>
+          <h1 id="endTitleEl">GAME OVER</h1>
           <p class="final-score">Final Score: <span id="finalScoreEl">0</span></p>
-          <p class="subtitle" id="summaryText">Great triangulation!</p>
+          <p class="subtitle" id="summaryText">Try again!</p>
           <p class="unlock-banner hidden" id="unlockBanner"></p>
           <div class="menu-buttons row">
             <button id="gameOverMenuBtn" class="btn btn-secondary">Main Menu</button>
-            <button id="restartBtn" class="btn btn-secondary">Replay</button>
+            <button id="restartBtn" class="btn btn-secondary">Retry</button>
             <button id="nextLevelBtn" class="btn btn-primary hidden">Next Level</button>
           </div>
         </div>

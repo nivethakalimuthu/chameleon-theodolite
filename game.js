@@ -10,6 +10,7 @@
   const levelEl = document.getElementById("levelEl");
   const colorNameEl = document.getElementById("colorNameEl");
   const finalScoreEl = document.getElementById("finalScoreEl");
+  const endTitleEl = document.getElementById("endTitleEl");
   const summaryText = document.getElementById("summaryText");
   const startOverlay = document.getElementById("startOverlay");
   const levelOverlay = document.getElementById("levelOverlay");
@@ -40,9 +41,9 @@
   const UNLOCK_STORAGE_KEY = "chameleon_theodolite_unlocked_level";
 
   const LEVELS = [
-    { label: "Easy", name: "Easy — Canopy Dawn", time: 90, minSpeed: 38, speedRange: 30, maxTargets: 3, initialNodes: 3, spawnMin: 1.4, spawnRange: 0.8, lockHint: "", unlimitedAttempts: true },
-    { label: "Medium", name: "Medium — Emerald Mist", time: 55, minSpeed: 78, speedRange: 68, maxTargets: 6, initialNodes: 4, spawnMin: 0.9, spawnRange: 0.7, lockHint: "Complete Easy", unlimitedAttempts: false },
-    { label: "Hard", name: "Hard — Sunlit Ruins", time: 45, minSpeed: 125, speedRange: 115, maxTargets: 9, initialNodes: 7, spawnMin: 0.55, spawnRange: 0.45, lockHint: "Complete Medium", unlimitedAttempts: false },
+    { label: "Easy", name: "Easy — Canopy Dawn", time: 90, goalHits: 6, minSpeed: 38, speedRange: 30, maxTargets: 3, initialNodes: 3, spawnMin: 1.4, spawnRange: 0.8, lockHint: "", unlimitedAttempts: true },
+    { label: "Medium", name: "Medium — Emerald Mist", time: 55, goalHits: 8, minSpeed: 78, speedRange: 68, maxTargets: 6, initialNodes: 4, spawnMin: 0.9, spawnRange: 0.7, lockHint: "Complete Easy", unlimitedAttempts: false },
+    { label: "Hard", name: "Hard — Sunlit Ruins", time: 45, goalHits: 10, minSpeed: 125, speedRange: 115, maxTargets: 9, initialNodes: 7, spawnMin: 0.55, spawnRange: 0.45, lockHint: "Complete Medium", unlimitedAttempts: false },
   ];
 
   // Highest unlocked level index: 0 = Easy, 1 = Medium, 2 = Hard
@@ -304,17 +305,24 @@
     });
   }
 
-  function endGame(reason = "") {
+  function endGame(reason = "", isWin = false) {
     state = "gameover";
     finalScoreEl.textContent = score;
-    if (reason) {
-      summaryText.textContent = `${reason} · Captured ${hits} nodes`;
+
+    if (endTitleEl) {
+      endTitleEl.textContent = isWin ? "LEVEL COMPLETED!" : "GAME OVER";
+      endTitleEl.style.color = isWin ? "#4ae68c" : "#ff6b6b";
+    }
+
+    if (!isWin) {
+      summaryText.textContent = `${reason || "Time ran out!"} · Connected ${hits}/${LEVELS[selectedLevel].goalHits}`;
       unlockBanner.classList.add("hidden");
       nextLevelBtn.classList.add("hidden");
       gameOverOverlay.classList.remove("hidden");
       return;
     }
-    summaryText.textContent = `${LEVELS[selectedLevel].name} · Captured ${hits} targets · ${misses} mismatches`;
+
+    summaryText.textContent = `${LEVELS[selectedLevel].name} · All ${hits} connections completed!`;
 
     let unlockedText = "";
     if (selectedLevel < LEVELS.length - 1 && highestUnlocked < selectedLevel + 1) {
@@ -335,7 +343,7 @@
     }
 
     if (selectedLevel < LEVELS.length - 1 && selectedLevel + 1 <= highestUnlocked) {
-      nextLevelBtn.textContent = `Play ${LEVELS[selectedLevel + 1].label}`;
+      nextLevelBtn.textContent = `Next Level`;
       nextLevelBtn.classList.remove("hidden");
     } else {
       nextLevelBtn.classList.add("hidden");
@@ -406,7 +414,7 @@
     if (timeLeft <= 0) {
       timeLeft = 0;
       updateHUD();
-      endGame();
+      endGame("Time ran out!", false);
       return;
     }
 
@@ -511,7 +519,7 @@
               }
               tongue.active = false;
               addPopup(p.x, p.y - 16, "PREDATOR ALERT!", "#ff4757");
-              endGame("Hit a Predator Eye!");
+              endGame("Caught by a Predator Eye!", false);
               return;
             }
           }
@@ -549,6 +557,12 @@
               combo = Math.min(combo + 1, 8);
               addPopup(t.x, t.y - 10, `CONNECTED +${pts}`, "#2ecc71");
               targets.splice(i, 1);
+              if (hits >= LEVELS[selectedLevel].goalHits) {
+                tongue.active = false;
+                updateHUD();
+                endGame("", true);
+                return;
+              }
             } else if (mustAlternateCharge) {
               const needed = lastConnectedCharge === "+" ? "−" : "+";
               misses += 1;
