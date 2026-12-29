@@ -56,13 +56,23 @@
     { name: "Cobalt", hex: "#3498db", glow: "rgba(52, 152, 219, 0.45)" },
   ];
 
-  // Ambient fireflies for the colourful jungle background
-  const fireflies = Array.from({ length: 18 }, () => ({
+  // Ambient fireflies and drifting leaves for the colourful jungle background
+  const fireflies = Array.from({ length: 20 }, () => ({
     x: Math.random() * W,
-    y: 40 + Math.random() * (H - 120),
+    y: 40 + Math.random() * (H - 130),
     r: 1.5 + Math.random() * 2.5,
     phase: Math.random() * Math.PI * 2,
     speed: 1.2 + Math.random() * 1.8,
+  }));
+
+  const fallingLeaves = Array.from({ length: 10 }, () => ({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    speedY: 16 + Math.random() * 18,
+    swayAmp: 14 + Math.random() * 18,
+    phase: Math.random() * Math.PI * 2,
+    color: ["#2ecc71", "#a3e635", "#facc15", "#ff6b6b", "#1abc9c"][Math.floor(Math.random() * 5)],
+    size: 5 + Math.random() * 4,
   }));
 
   let selectedLevel = 0;
@@ -338,106 +348,234 @@
     updateHUD();
   }
 
+  function drawJungleTree(x, baseY, height, trunkW, canopyColor, accentColor, sway) {
+    // Trunk
+    ctx.fillStyle = "#5c3a21";
+    ctx.beginPath();
+    ctx.moveTo(x - trunkW * 0.65, baseY);
+    ctx.quadraticCurveTo(x - trunkW * 0.35 + sway * 0.3, baseY - height * 0.5, x - trunkW * 0.25 + sway, baseY - height);
+    ctx.lineTo(x + trunkW * 0.25 + sway, baseY - height);
+    ctx.quadraticCurveTo(x + trunkW * 0.35 + sway * 0.3, baseY - height * 0.5, x + trunkW * 0.65, baseY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Canopy puffs
+    const cy = baseY - height;
+    const cx = x + sway;
+    ctx.fillStyle = canopyColor;
+    ctx.beginPath();
+    ctx.arc(cx - 28, cy + 8, 30, 0, Math.PI * 2);
+    ctx.arc(cx + 28, cy + 8, 28, 0, Math.PI * 2);
+    ctx.arc(cx, cy - 10, 36, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = accentColor;
+    ctx.beginPath();
+    ctx.arc(cx - 10, cy - 16, 20, 0, Math.PI * 2);
+    ctx.arc(cx + 18, cy - 4, 18, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawFlower(x, y, petalColor, centerColor, scale = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = petalColor;
+    for (let i = 0; i < 5; i++) {
+      const a = (i * Math.PI * 2) / 5;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * 5, Math.sin(a) * 5, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = centerColor;
+    ctx.beginPath();
+    ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawRock(x, y, rx, ry) {
+    ctx.fillStyle = "#4d5d53";
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#6c8073";
+    ctx.beginPath();
+    ctx.ellipse(x - rx * 0.18, y - ry * 0.25, rx * 0.6, ry * 0.45, -0.15, 0, Math.PI * 2);
+    ctx.fill();
+    // Moss cap
+    ctx.fillStyle = "#34c759";
+    ctx.beginPath();
+    ctx.ellipse(x - rx * 0.1, y - ry * 0.55, rx * 0.65, ry * 0.3, 0, Math.PI, 0);
+    ctx.fill();
+  }
+
   function drawBackground(now = performance.now()) {
     const t = now * 0.001;
 
     // Vibrant colourful jungle sky
     const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
-    skyGrad.addColorStop(0, "#1c92a6");
-    skyGrad.addColorStop(0.32, "#46c29d");
-    skyGrad.addColorStop(0.62, "#f2d675");
-    skyGrad.addColorStop(1, "#1e6b3a");
+    skyGrad.addColorStop(0, "#1490a8");
+    skyGrad.addColorStop(0.3, "#43c59e");
+    skyGrad.addColorStop(0.58, "#f7dc7a");
+    skyGrad.addColorStop(1, "#0d2b22");
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, W, H);
 
     // Warm sun glow
-    const sunGrad = ctx.createRadialGradient(W * 0.72, 115, 18, W * 0.72, 115, 210);
-    sunGrad.addColorStop(0, "rgba(255, 248, 196, 0.95)");
-    sunGrad.addColorStop(0.35, "rgba(255, 224, 120, 0.4)");
+    const sunGrad = ctx.createRadialGradient(W * 0.72, 110, 18, W * 0.72, 110, 220);
+    sunGrad.addColorStop(0, "rgba(255, 249, 200, 0.96)");
+    sunGrad.addColorStop(0.35, "rgba(255, 224, 120, 0.42)");
     sunGrad.addColorStop(1, "rgba(255, 224, 120, 0)");
     ctx.fillStyle = sunGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // Sunbeams
+    // Drifting sunbeams
     ctx.save();
-    ctx.fillStyle = "rgba(255, 246, 190, 0.09)";
+    ctx.fillStyle = "rgba(255, 246, 190, 0.08)";
     for (let i = 0; i < 4; i++) {
-      const x = 140 + i * 210;
+      const shift = Math.sin(t * 0.4 + i) * 18;
+      const x = 130 + i * 215 + shift;
       ctx.beginPath();
       ctx.moveTo(x, 0);
-      ctx.lineTo(x + 70, 0);
-      ctx.lineTo(x - 60, H);
-      ctx.lineTo(x - 160, H);
+      ctx.lineTo(x + 75, 0);
+      ctx.lineTo(x - 65, H);
+      ctx.lineTo(x - 165, H);
       ctx.closePath();
       ctx.fill();
     }
     ctx.restore();
 
-    // Distant teal-green hills
+    // Distant teal-green jungle hills
     ctx.fillStyle = "#1f6f63";
     ctx.beginPath();
     ctx.moveTo(0, H);
-    ctx.lineTo(0, 345);
-    ctx.quadraticCurveTo(180, 270, 360, 340);
-    ctx.quadraticCurveTo(560, 250, 740, 325);
-    ctx.quadraticCurveTo(840, 290, W, 330);
+    ctx.lineTo(0, 330);
+    ctx.quadraticCurveTo(180, 255, 360, 325);
+    ctx.quadraticCurveTo(560, 240, 740, 315);
+    ctx.quadraticCurveTo(840, 280, W, 320);
     ctx.lineTo(W, H);
     ctx.closePath();
     ctx.fill();
 
-    // Mid-ground lush jungle hills
-    ctx.fillStyle = "#1a5c34";
+    // Deep central chasm backdrop with rising glowing mist
+    const chasmGrad = ctx.createLinearGradient(0, 360, 0, H);
+    chasmGrad.addColorStop(0, "#103b32");
+    chasmGrad.addColorStop(0.55, "#071d1a");
+    chasmGrad.addColorStop(1, "#030d0c");
+    ctx.fillStyle = chasmGrad;
+    ctx.fillRect(0, 360, W, H - 360);
+
+    // Rising mist bands inside the deep chasm
+    for (let i = 0; i < 3; i++) {
+      const mistY = 475 - ((t * 16 + i * 40) % 105);
+      const mistAlpha = 0.09 + 0.06 * Math.sin(t + i * 2);
+      ctx.fillStyle = `rgba(145, 242, 205, ${mistAlpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(W * 0.5 + Math.sin(t * 0.5 + i) * 45, mistY, 220 - i * 20, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Background jungle trees on the ridges
+    drawJungleTree(120, 410, 145, 20, "#198754", "#2ecc71", Math.sin(t * 0.9) * 4);
+    drawJungleTree(245, 425, 110, 16, "#147a5e", "#27ae60", Math.sin(t * 1.1 + 1) * 3);
+    drawJungleTree(675, 420, 125, 18, "#147a5e", "#27ae60", Math.sin(t * 1.0 + 2) * 3);
+    drawJungleTree(800, 405, 155, 22, "#198754", "#2ecc71", Math.sin(t * 0.8 + 0.5) * 4);
+
+    // Deep chasm cliffs (left and right ledges framing the gorge)
+    ctx.fillStyle = "#124228";
     ctx.beginPath();
     ctx.moveTo(0, H);
-    ctx.lineTo(0, 405);
-    ctx.quadraticCurveTo(210, 345, 430, 415);
-    ctx.quadraticCurveTo(680, 340, W, 400);
-    ctx.lineTo(W, H);
+    ctx.lineTo(0, 415);
+    ctx.quadraticCurveTo(140, 395, 260, 430);
+    ctx.lineTo(315, H);
     ctx.closePath();
     ctx.fill();
 
-    // Foreground leafy bank
-    ctx.fillStyle = "#124224";
     ctx.beginPath();
-    ctx.moveTo(0, H);
-    ctx.lineTo(0, 470);
-    ctx.quadraticCurveTo(260, 435, 480, 475);
-    ctx.quadraticCurveTo(720, 435, W, 468);
-    ctx.lineTo(W, H);
+    ctx.moveTo(W, H);
+    ctx.lineTo(W, 410);
+    ctx.quadraticCurveTo(760, 390, 640, 428);
+    ctx.lineTo(585, H);
     ctx.closePath();
     ctx.fill();
 
-    // Hanging jungle vines & side fronds
+    // Central rocky pillar / bridge ledge holding the theodolite
+    ctx.fillStyle = "#184f31";
+    ctx.beginPath();
+    ctx.moveTo(355, H);
+    ctx.lineTo(385, 488);
+    ctx.quadraticCurveTo(PIVOT.x, 468, 515, 488);
+    ctx.lineTo(545, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Mossy rocks along the ledges
+    drawRock(95, 442, 34, 18);
+    drawRock(210, 462, 26, 14);
+    drawRock(700, 460, 28, 15);
+    drawRock(815, 438, 36, 19);
+    drawRock(405, 518, 22, 12);
+    drawRock(498, 520, 24, 13);
+
+    // Colourful jungle flowers on the rocks & banks
+    drawFlower(62, 424, "#ff5e7e", "#ffe066", 1.1);
+    drawFlower(145, 432, "#feca57", "#ff6b6b", 0.95);
+    drawFlower(236, 448, "#54a0ff", "#ffe066", 0.85);
+    drawFlower(668, 446, "#ff9ff3", "#ffe066", 0.9);
+    drawFlower(760, 426, "#ff6b6b", "#fff2a6", 1.1);
+    drawFlower(855, 422, "#feca57", "#e84393", 1.0);
+
+    // Swaying hanging jungle vines with blossoms
     ctx.save();
     ctx.strokeStyle = "#1b8a42";
     ctx.lineWidth = 4;
-    const vines = [70, 155, 760, 845];
+    const vines = [65, 160, 745, 835];
     vines.forEach((vx, idx) => {
-      const sway = Math.sin(t * 1.4 + idx) * 8;
-      const len = idx % 2 === 0 ? 150 : 105;
+      const sway = Math.sin(t * 1.4 + idx) * 10;
+      const len = idx % 2 === 0 ? 155 : 110;
       ctx.beginPath();
       ctx.moveTo(vx, 0);
       ctx.quadraticCurveTo(vx + sway, len * 0.5, vx - sway * 0.5, len);
       ctx.stroke();
 
-      // Little colourful blossoms on vines
-      ctx.fillStyle = PALETTE[idx % PALETTE.length].hex;
+      // Tiny vine leaves
+      ctx.fillStyle = "#2ecc71";
       ctx.beginPath();
-      ctx.arc(vx - sway * 0.5, len, 6, 0, Math.PI * 2);
+      ctx.ellipse(vx + sway * 0.45 + 7, len * 0.45, 9, 4, 0.4, 0, Math.PI * 2);
+      ctx.ellipse(vx + sway * 0.15 - 7, len * 0.72, 9, 4, -0.4, 0, Math.PI * 2);
       ctx.fill();
+
+      drawFlower(vx - sway * 0.5, len, PALETTE[idx % PALETTE.length].hex, "#fff5b8", 0.95);
     });
 
-    // Left & right tropical leaf silhouettes
+    // Left & right foreground tropical leaf silhouettes
     const leafColors = ["#27ae60", "#2ecc71", "#16a085"];
     for (let i = 0; i < 3; i++) {
+      const leafSway = Math.sin(t * 1.2 + i) * 0.05;
       ctx.fillStyle = leafColors[i];
       ctx.beginPath();
-      ctx.ellipse(-10, 460 - i * 45, 95 - i * 12, 26, -0.35 + i * 0.15, 0, Math.PI * 2);
+      ctx.ellipse(-10, 455 - i * 45, 95 - i * 12, 26, -0.35 + i * 0.15 + leafSway, 0, Math.PI * 2);
       ctx.fill();
       ctx.beginPath();
-      ctx.ellipse(W + 10, 460 - i * 45, 95 - i * 12, 26, 0.35 - i * 0.15, 0, Math.PI * 2);
+      ctx.ellipse(W + 10, 455 - i * 45, 95 - i * 12, 26, 0.35 - i * 0.15 - leafSway, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.restore();
+
+    // Gently falling colourful leaves
+    ctx.save();
+    fallingLeaves.forEach((leaf) => {
+      const ly = (leaf.y + t * leaf.speedY) % (H + 30) - 15;
+      const lx = leaf.x + Math.sin(t * 1.5 + leaf.phase) * leaf.swayAmp;
+      ctx.translate(lx, ly);
+      ctx.rotate(Math.sin(t * 2 + leaf.phase) * 0.7);
+      ctx.fillStyle = leaf.color;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, leaf.size, leaf.size * 0.45, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    });
     ctx.restore();
 
     // Glowing fireflies
