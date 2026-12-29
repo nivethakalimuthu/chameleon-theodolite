@@ -27,6 +27,7 @@
   const howToBackBtn = document.getElementById("howToBackBtn");
   const gameOverMenuBtn = document.getElementById("gameOverMenuBtn");
   const hudMenuBtn = document.getElementById("hudMenuBtn");
+  const muteBtn = document.getElementById("muteBtn");
   const restartBtn = document.getElementById("restartBtn");
   const nextLevelBtn = document.getElementById("nextLevelBtn");
   const unlockBanner = document.getElementById("unlockBanner");
@@ -115,6 +116,66 @@
     hitTarget: false,
   };
 
+  // Web Audio sound effects (zero external dependencies)
+  let audioCtx = null;
+  let muted = false;
+
+  function playTone(freq, duration, type = "sine", vol = 0.08, endFreq = null) {
+    if (muted) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (endFreq !== null) {
+        osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + duration);
+      }
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (_) {}
+  }
+
+  const sfx = {
+    fire: () => playTone(520, 0.12, "triangle", 0.07, 190),
+    color: () => playTone(660, 0.07, "sine", 0.05, 820),
+    connect: () => {
+      playTone(523, 0.12, "sine", 0.09, 659);
+      setTimeout(() => playTone(784, 0.18, "triangle", 0.08, 1046), 60);
+    },
+    error: () => playTone(180, 0.22, "sawtooth", 0.07, 110),
+    win: () => {
+      playTone(523, 0.15, "triangle", 0.09);
+      setTimeout(() => playTone(659, 0.15, "triangle", 0.09), 110);
+      setTimeout(() => playTone(784, 0.25, "triangle", 0.1), 220);
+    },
+    lose: () => playTone(260, 0.45, "sawtooth", 0.08, 95),
+  };
+
+  let particles = [];
+
+  function spawnParticles(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const spd = 65 + Math.random() * 145;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        r: 2.5 + Math.random() * 3.5,
+        color,
+        life: 0.45 + Math.random() * 0.25,
+        maxLife: 0.7,
+      });
+    }
+  }
+
   let targets = [];
   let predatorEyes = [];
   let obstacles = [];
@@ -133,6 +194,7 @@
       colorNameEl.textContent = PALETTE[colorIndex].name;
       colorNameEl.style.color = PALETTE[colorIndex].hex;
     }
+    if (state === "playing") sfx.color();
   }
 
   function hideAllOverlays() {
@@ -262,6 +324,7 @@
     targets = [];
     predatorEyes = [];
     connections = [];
+    particles = [];
     popups = [];
     buildObstacles();
     spawnTimer = 0.25;
@@ -315,6 +378,7 @@
     }
 
     if (!isWin) {
+      sfx.lose();
       summaryText.textContent = `${reason || "Time ran out!"} · Connected ${hits}/${LEVELS[selectedLevel].goalHits}`;
       unlockBanner.classList.add("hidden");
       nextLevelBtn.classList.add("hidden");
@@ -322,6 +386,7 @@
       return;
     }
 
+    sfx.win();
     summaryText.textContent = `${LEVELS[selectedLevel].name} · All ${hits} connections completed!`;
 
     let unlockedText = "";
@@ -404,6 +469,7 @@
     tongue.length = 28;
     tongue.angle = aimAngle;
     tongue.hitTarget = false;
+    sfx.fire();
   }
 
   function update(dt) {
@@ -556,6 +622,8 @@
               hits += 1;
               combo = Math.min(combo + 1, 8);
               addPopup(t.x, t.y - 10, `CONNECTED +${pts}`, "#2ecc71");
+              spawnParticles(t.x, t.y, PALETTE[t.colorIndex].hex, 18);
+              sfx.connect();
               targets.splice(i, 1);
               if (hits >= LEVELS[selectedLevel].goalHits) {
                 tongue.active = false;
@@ -569,16 +637,22 @@
               combo = 1;
               score = Math.max(0, score - 5);
               addPopup(t.x, t.y - 12, `⚠ ALTERNATE CHARGE: NEED ${needed}`, "#ffbe3b");
+              spawnParticles(t.x, t.y, "#ffbe3b", 10);
+              sfx.error();
             } else if (sameChargeOnRail) {
               misses += 1;
               combo = 1;
               score = Math.max(0, score - 5);
               addPopup(t.x, t.y - 12, "⚠ INVALID: SAME CHARGE ON RAIL", "#ff6b6b");
+              spawnParticles(t.x, t.y, "#ff6b6b", 10);
+              sfx.error();
             } else {
               misses += 1;
               combo = 1;
               score = Math.max(0, score - 5);
               addPopup(t.x, t.y - 10, "⚠ WRONG NODE COLOUR -5", "#e74c3c");
+              spawnParticles(t.x, t.y, "#e74c3c", 10);
+              sfx.error();
             }
             break;
           }
@@ -606,6 +680,17 @@
     for (let i = connections.length - 1; i >= 0; i--) {
       connections[i].life -= dt;
       if (connections[i].life <= 0) connections.splice(i, 1);
+    }
+
+    // Update energy particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.94;
+      p.vy *= 0.94;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
     }
 
     // Update popups
@@ -1269,6 +1354,21 @@
     ctx.restore();
   }
 
+  function drawParticles() {
+    ctx.save();
+    particles.forEach((p) => {
+      const alpha = Math.max(0, p.life / p.maxLife);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
   function render(now) {
     drawBackground(now);
     drawSightline(now);
@@ -1277,6 +1377,7 @@
     drawPredatorEyes();
     drawTargets();
     drawTongue();
+    drawParticles();
     drawTheodoliteAndChameleon();
     drawPopups();
     drawTutorialHint();
@@ -1388,6 +1489,12 @@
   howToBackBtn.addEventListener("click", showMainMenu);
   gameOverMenuBtn.addEventListener("click", showMainMenu);
   hudMenuBtn.addEventListener("click", showMainMenu);
+  if (muteBtn) {
+    muteBtn.addEventListener("click", () => {
+      muted = !muted;
+      muteBtn.textContent = muted ? "Sound: Off" : "Sound: On";
+    });
+  }
   resumeBtn.addEventListener("click", togglePause);
   pauseMenuBtn.addEventListener("click", showMainMenu);
   levelPlayBtn.addEventListener("click", startGame);

@@ -107,12 +107,15 @@ body {
   align-items: center;
   justify-content: center;
   background: rgba(8, 28, 20, 0.42);
-  backdrop-filter: blur(2px);
+  backdrop-filter: blur(3px);
   padding: 20px;
+  opacity: 1;
+  transition: opacity 0.28s ease, backdrop-filter 0.28s ease;
 }
 
 .overlay.hidden {
-  display: none;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .overlay-card {
@@ -121,9 +124,16 @@ body {
   text-align: center;
   padding: 28px 30px;
   border-radius: 16px;
-  background: linear-gradient(180deg, rgba(19, 46, 35, 0.92) 0%, rgba(12, 30, 22, 0.95) 100%);
+  background: linear-gradient(180deg, rgba(19, 46, 35, 0.94) 0%, rgba(12, 30, 22, 0.96) 100%);
   border: 2px solid #d4b05d;
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 240, 190, 0.25);
+  transform: translateY(0) scale(1);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+
+.overlay.hidden .overlay-card {
+  transform: translateY(14px) scale(0.96);
+  opacity: 0;
 }
 
 .menu-badge {
