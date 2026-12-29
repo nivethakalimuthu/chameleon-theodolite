@@ -113,9 +113,11 @@
   };
 
   let targets = [];
+  let predatorEyes = [];
   let connections = [];
   let popups = [];
   let spawnTimer = 0;
+  let predatorTimer = 2.0;
   let lastTime = 0;
 
   function setColor(index) {
@@ -197,9 +199,11 @@
     tongue.active = false;
     tongue.length = 0;
     targets = [];
+    predatorEyes = [];
     connections = [];
     popups = [];
     spawnTimer = 0.25;
+    predatorTimer = 2.5;
     setColor(0);
     for (let i = 0; i < 4; i++) {
       spawnTarget();
@@ -214,9 +218,35 @@
     lastTime = performance.now();
   }
 
-  function endGame() {
+  function spawnPredatorEye() {
+    const r = 16;
+    const x = 110 + Math.random() * (W - 220);
+    const y = 95 + Math.random() * 260;
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 22 + selectedLevel * 10 + Math.random() * 20;
+    predatorEyes.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      radius: r,
+      minRadius: 16,
+      maxRadius: 34 + selectedLevel * 4,
+      growRate: 3.2 + selectedLevel * 1.1,
+      blinkPhase: Math.random() * Math.PI * 2,
+    });
+  }
+
+  function endGame(reason = "") {
     state = "gameover";
     finalScoreEl.textContent = score;
+    if (reason) {
+      summaryText.textContent = `${reason} · Captured ${hits} nodes`;
+      unlockBanner.classList.add("hidden");
+      nextLevelBtn.classList.add("hidden");
+      gameOverOverlay.classList.remove("hidden");
+      return;
+    }
     summaryText.textContent = `${LEVELS[selectedLevel].name} · Captured ${hits} targets · ${misses} mismatches`;
 
     let unlockedText = "";
@@ -348,12 +378,44 @@
       }
     }
 
+    // Predator eye spawning & movement
+    predatorTimer -= dt;
+    const maxPredators = 1 + selectedLevel;
+    if (predatorTimer <= 0 && predatorEyes.length < maxPredators) {
+      spawnPredatorEye();
+      predatorTimer = 4.5 - selectedLevel * 0.7;
+    }
+
+    for (let i = predatorEyes.length - 1; i >= 0; i--) {
+      const p = predatorEyes[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.blinkPhase += dt * 3;
+      if (p.radius < p.maxRadius) {
+        p.radius = Math.min(p.maxRadius, p.radius + p.growRate * dt);
+      }
+      // Bounce softly inside canopy bounds
+      if (p.x < 70 || p.x > W - 70) p.vx *= -1;
+      if (p.y < 70 || p.y > 380) p.vy *= -1;
+    }
+
     // Update tongue
     if (tongue.active) {
       if (tongue.extending) {
         tongue.length += tongue.speed * dt;
         const tipX = PIVOT.x + Math.cos(tongue.angle) * tongue.length;
         const tipY = PIVOT.y + Math.sin(tongue.angle) * tongue.length;
+
+        // Check collision with dangerous predator eyes
+        for (let i = 0; i < predatorEyes.length; i++) {
+          const p = predatorEyes[i];
+          if (Math.hypot(tipX - p.x, tipY - p.y) <= p.radius + 6) {
+            tongue.active = false;
+            addPopup(p.x, p.y - 16, "PREDATOR ALERT!", "#ff4757");
+            endGame("Hit a Predator Eye!");
+            return;
+          }
+        }
 
         // Check collision with energy nodes
         for (let i = targets.length - 1; i >= 0; i--) {
@@ -951,10 +1013,49 @@
     ctx.restore();
   }
 
+  function drawPredatorEyes() {
+    predatorEyes.forEach((p) => {
+      ctx.save();
+      const pulse = 0.85 + 0.15 * Math.sin(p.blinkPhase);
+      // Camouflaged dark-olive danger zone
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(22, 42, 24, 0.58)";
+      ctx.fill();
+      ctx.strokeStyle = `rgba(255, 71, 87, ${(0.35 * pulse).toFixed(2)})`;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Pair of glowing slitted predator eyes
+      const eyeOffset = p.radius * 0.36;
+      const eyeR = Math.max(4, p.radius * 0.22);
+      [-eyeOffset, eyeOffset].forEach((ox) => {
+        ctx.fillStyle = "#ffbe3b";
+        ctx.shadowColor = "#ff4757";
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.ellipse(p.x + ox, p.y, eyeR * 1.15, eyeR * 0.72, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Vertical slit pupil
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#120608";
+        ctx.beginPath();
+        ctx.ellipse(p.x + ox, p.y, eyeR * 0.28, eyeR * 0.65, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.restore();
+    });
+  }
+
   function render(now) {
     drawBackground(now);
     drawSightline(now);
     drawConnections();
+    drawPredatorEyes();
     drawTargets();
     drawTongue();
     drawTheodoliteAndChameleon();
