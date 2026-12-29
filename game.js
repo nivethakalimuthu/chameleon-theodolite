@@ -39,9 +39,9 @@
   const UNLOCK_STORAGE_KEY = "chameleon_theodolite_unlocked_level";
 
   const LEVELS = [
-    { label: "Easy", name: "Easy — Canopy Dawn", time: 60, minSpeed: 55, speedRange: 75, maxTargets: 6, spawnMin: 1.0, spawnRange: 0.9, lockHint: "" },
-    { label: "Medium", name: "Medium — Emerald Mist", time: 55, minSpeed: 90, speedRange: 95, maxTargets: 7, spawnMin: 0.8, spawnRange: 0.7, lockHint: "Complete Easy" },
-    { label: "Hard", name: "Hard — Sunlit Ruins", time: 50, minSpeed: 125, speedRange: 115, maxTargets: 9, spawnMin: 0.6, spawnRange: 0.5, lockHint: "Complete Medium" },
+    { label: "Easy", name: "Easy — Canopy Dawn", time: 90, minSpeed: 38, speedRange: 30, maxTargets: 3, initialNodes: 3, spawnMin: 1.4, spawnRange: 0.8, lockHint: "", unlimitedAttempts: true },
+    { label: "Medium", name: "Medium — Emerald Mist", time: 55, minSpeed: 90, speedRange: 95, maxTargets: 7, initialNodes: 4, spawnMin: 0.8, spawnRange: 0.7, lockHint: "Complete Easy", unlimitedAttempts: false },
+    { label: "Hard", name: "Hard — Sunlit Ruins", time: 50, minSpeed: 125, speedRange: 115, maxTargets: 9, initialNodes: 4, spawnMin: 0.6, spawnRange: 0.5, lockHint: "Complete Medium", unlimitedAttempts: false },
   ];
 
   // Highest unlocked level index: 0 = Easy, 1 = Medium, 2 = Hard
@@ -190,6 +190,15 @@
   }
 
   function buildObstacles() {
+    if (selectedLevel === 0) {
+      // Level 1 (Easy): fewer obstacles, no dangerous chains
+      obstacles = [
+        { type: "rock", x: 185, y: 275, w: 62, h: 36 },
+        { type: "platform", x: 605, y: 275, w: 105, h: 18 },
+      ];
+      return;
+    }
+
     obstacles = [
       // Blocking rock
       { type: "rock", x: 185, y: 265, w: 68, h: 40 },
@@ -245,7 +254,7 @@
     spawnTimer = 0.25;
     predatorTimer = 2.5;
     setColor(0);
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < lvl.initialNodes; i++) {
       spawnTarget();
     }
     updateHUD();
@@ -263,7 +272,8 @@
     const x = 110 + Math.random() * (W - 220);
     const y = 95 + Math.random() * 260;
     const angle = Math.random() * Math.PI * 2;
-    const speed = 22 + selectedLevel * 10 + Math.random() * 20;
+    const isEasy = selectedLevel === 0;
+    const speed = isEasy ? 10 + Math.random() * 10 : 22 + selectedLevel * 10 + Math.random() * 20;
     predatorEyes.push({
       x,
       y,
@@ -271,8 +281,8 @@
       vy: Math.sin(angle) * speed,
       radius: r,
       minRadius: 16,
-      maxRadius: 34 + selectedLevel * 4,
-      growRate: 3.2 + selectedLevel * 1.1,
+      maxRadius: isEasy ? 26 : 34 + selectedLevel * 4,
+      growRate: isEasy ? 1.2 : 3.2 + selectedLevel * 1.1,
       blinkPhase: Math.random() * Math.PI * 2,
     });
   }
@@ -471,6 +481,12 @@
         for (let i = 0; i < predatorEyes.length; i++) {
           const p = predatorEyes[i];
           if (Math.hypot(tipX - p.x, tipY - p.y) <= p.radius + 6) {
+            if (LEVELS[selectedLevel].unlimitedAttempts) {
+              tongue.extending = false;
+              combo = 1;
+              addPopup(p.x, p.y - 16, "TRY AGAIN — AVOID EYES!", "#ffbe3b");
+              break;
+            }
             tongue.active = false;
             addPopup(p.x, p.y - 16, "PREDATOR ALERT!", "#ff4757");
             endGame("Hit a Predator Eye!");
@@ -1172,6 +1188,32 @@
     });
   }
 
+  function drawTutorialHint() {
+    if (state !== "playing" || selectedLevel !== 0) return;
+    let tip = "1. Aim & rotate: Mouse drag or ← → arrows";
+    if (hits === 1) tip = "2. Press C (or 1–6) to match node colour!";
+    else if (hits === 2) tip = "3. Press Space or Click to connect nodes!";
+    else if (hits >= 3) tip = "Great job! Keep connecting nodes & avoid predator eyes.";
+
+    ctx.save();
+    ctx.fillStyle = "rgba(9, 26, 19, 0.78)";
+    ctx.strokeStyle = "rgba(241, 196, 15, 0.65)";
+    ctx.lineWidth = 1.5;
+    const bw = 470;
+    const bh = 32;
+    const bx = (W - bw) / 2;
+    const by = 14;
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeRect(bx, by, bw, bh);
+
+    ctx.fillStyle = "#ffe285";
+    ctx.font = "bold 14px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(tip, W / 2, by + bh / 2);
+    ctx.restore();
+  }
+
   function render(now) {
     drawBackground(now);
     drawSightline(now);
@@ -1182,6 +1224,7 @@
     drawTongue();
     drawTheodoliteAndChameleon();
     drawPopups();
+    drawTutorialHint();
   }
 
   function loop(now) {
